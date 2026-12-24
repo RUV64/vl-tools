@@ -1,0 +1,232 @@
+.vl-tools-modal .vl-tools-search {
+    width: 100%;
+    margin-bottom: 0.6em;
+}
+
+.vl-tools-modal .vl-tools-list {
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.vl-tools-modal .vl-tools-category {
+    margin: 0.6em 0 0.2em;
+    font-weight: var(--font-medium);
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+}
+
+.vl-tools-modal .vl-tools-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+    padding: 0.25em 0.4em;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.vl-tools-modal .vl-tools-item:hover {
+    background: var(--background-modifier-hover);
+}
+
+.vl-tools-modal .vl-tools-item-hint {
+    color: var(--text-muted);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+}
+
+.vl-tools-modal .vl-tools-empty {
+    color: var(--text-muted);
+}
+
+/* Редакционные примечания: подчёркивание цветом автора (`--vl-review-color`,
+   задаётся правилами по `data-author`), показ по клику — рендерер. */
+.vl-review {
+    border-bottom: 2px solid var(--vl-review-color, var(--color-red, #e93147));
+    cursor: help;
+}
+
+.vl-review:hover {
+    background: color-mix(in srgb, var(--vl-review-color, var(--color-red, #e93147)) 8%, transparent);
+}
+
+/* Подсказка в палитре и модале умных действий (вне `.vl-tools-modal`). */
+.vl-tools-item-hint {
+    color: var(--text-muted);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-small);
+}
+
+/* Карточка сниппета в настройках. */
+.vl-tools-snippet {
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    padding: 0 0.6em;
+    margin-bottom: 0.6em;
+}
+
+/* Панель VL Tools (боковая вкладка): поиск + кнопки по группам. */
+.vl-tools-toolbar {
+    padding: 0.4em;
+}
+
+.vl-tools-toolbar-search {
+    width: 100%;
+    margin-bottom: 0.5em;
+}
+
+.vl-tools-toolbar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+}
+
+.vl-tools-toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25em;
+}
+
+.vl-tools-toolbar-group-title {
+    flex-basis: 100%;
+    margin-top: 0.5em;
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-medium);
+    color: var(--text-muted);
+}
+
+.vl-tools-toolbar-button {
+    padding: 0.15em 0.5em;
+    border-radius: 4px;
+    font-size: var(--font-ui-smaller);
+}
+
+.vl-tools-toolbar-empty {
+    color: var(--text-muted);
+}
+
+/* Настройки: сворачиваемые разделы по функционалу и скрытые строки. */
+.vl-tools-section {
+    margin-bottom: 0.4em;
+}
+
+.vl-tools-section-title {
+    cursor: pointer;
+    padding: 0.3em 0;
+    font-weight: var(--font-semibold);
+}
+
+.vl-tools-section-body {
+    padding-left: 0.6em;
+    border-left: 2px solid var(--background-modifier-border);
+}
+
+.vl-tools-hidden {
+    display: none;
+}
+
+/* Кнопка действия (общая для панели и плавающего тулбара). */
+.vl-tools-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.15em 0.5em;
+    border-radius: 4px;
+    font-size: var(--font-ui-smaller);
+}
+
+.vl-tools-action-icon {
+    display: inline-flex;
+}
+
+/* Плавающий тулбар поверх редактора. */
+.vl-tools-floating {
+    position: fixed;
+    top: 4em;
+    left: 4em;
+    z-index: var(--layer-popover, 100);
+    display: flex;
+    flex-direction: column;
+    width: 22em;
+    max-width: 90vw;
+    max-height: 60vh;
+    overflow: hidden;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    background: var(--background-primary);
+    box-shadow: var(--shadow-l);
+}
+
+.vl-tools-floating-header {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.3em 0.5em;
+    background: var(--background-secondary);
+    cursor: move;
+    user-select: none;
+}
+
+.vl-tools-floating-grip {
+    display: inline-flex;
+    color: var(--text-muted);
+}
+
+.vl-tools-floating-title {
+    flex: 1;
+    font-size: var(--font-ui-small);
+    font-weight: var(--font-medium);
+}
+
+.vl-tools-floating-close {
+    border: none;
+    background: none;
+    box-shadow: none;
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.vl-tools-floating-body {
+    padding: 0.4em;
+    overflow-y: auto;
+}
+
+/* Превью результата вставки в палитре. */
+.vl-tools-modal .vl-tools-item-preview {
+    max-width: 45%;
+    margin-left: auto;
+    overflow: hidden;
+    color: var(--text-faint);
+    font-family: var(--font-monospace);
+    font-size: var(--font-ui-smaller);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Фильтр категорий в панели/плавающем тулбаре. */
+.vl-tools-toolbar-filter {
+    width: 100%;
+    margin-bottom: 0.5em;
+}
+
+/* Подсветка активного форматирования. */
+.vl-tools-action.is-active {
+    box-shadow: inset 0 0 0 1px var(--interactive-accent);
+    background: var(--background-modifier-active-hover, var(--background-modifier-hover));
+}
+
+/* Звёздочка избранного в палитре. */
+.vl-tools-modal .vl-tools-item-star {
+    display: inline-flex;
+    margin-left: 0.3em;
+    padding: 0;
+    border: none;
+    background: none;
+    box-shadow: none;
+    color: var(--text-faint);
+    cursor: pointer;
+}
+
+.vl-tools-modal .vl-tools-item-star.is-favorite {
+    color: var(--text-accent);
+}
