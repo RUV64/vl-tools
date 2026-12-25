@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      # Только числовой формат (например, 1.0.0), без префикса 'v':
+      # тег обязан совпадать с version в manifest.json, иначе Obsidian
+      # не сопоставит релиз с плагином.
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify manifest version matches the tag
+        run: |
+          MANIFEST_VERSION=$(node -p "require('./manifest.json').version")
+          if [ "$MANIFEST_VERSION" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::manifest.json version ($MANIFEST_VERSION) != tag (${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          echo "manifest version OK: $MANIFEST_VERSION"
+
+      - name: Check (typecheck + tests + build)
+        run: pnpm run check
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          # Только файлы, которые ставит Obsidian.
+          fail_on_unmatched_files: true
+          files: |
+            release/vl-tools/main.js
+            release/vl-tools/manifest.json
+            release/vl-tools/styles.css
