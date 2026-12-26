@@ -7,6 +7,8 @@ export type ToolbarDisplay = 'both' | 'icons' | 'text';
 export interface ToolbarAction {
     id: string;
     category: string;
+    /** Вкладка панели (см. `toolbar/tabs.ts`). */
+    tab?: string;
     label: string;
     hint?: string;
     /** Имя иконки Lucide (см. `icons.ts`). */

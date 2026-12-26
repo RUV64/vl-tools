@@ -32,6 +32,7 @@ import { type ToolbarAction } from './toolbar-action';
 import { VL_TOOLS_TOOLBAR_VIEW, VlToolsToolbarView } from './toolbar-view';
 import { parseStringList } from './util';
 import { organizeActions } from './toolbar/model';
+import { tabForGroup } from './toolbar/tabs';
 import {
     createVlApi,
     ExternalHandlerRegistry,
@@ -118,6 +119,7 @@ export default class VlToolsPlugin extends Plugin {
         this.settings.favorites = parseStringList(data?.favorites);
         this.settings.customSymbols = parseCustomSymbols(data?.customSymbols);
         this.settings.hiddenToolbarGroups = parseStringList(data?.hiddenToolbarGroups);
+        this.settings.hiddenActions = parseStringList(data?.hiddenActions);
         const position = data?.floatingPosition as { x?: unknown; y?: unknown } | undefined;
         this.settings.floatingPosition =
             position && Number.isFinite(Number(position.x)) && Number.isFinite(Number(position.y))
@@ -173,6 +175,15 @@ export default class VlToolsPlugin extends Plugin {
         new Notice(t('notice.inserted', { label: item.label }));
     }
 
+    /** Вставляет готовый текст в выделение; `cursorBack` отводит курсор назад. */
+    insertText(editor: Editor, text: string, cursorBack = 0): void {
+        editor.replaceSelection(text);
+        if (cursorBack > 0) {
+            const cursor = editor.getCursor('to');
+            editor.setCursor(editor.offsetToPos(editor.posToOffset(cursor) - cursorBack));
+        }
+    }
+
     /** Элементы `vl-tools`: спецсимволы (+ свои) и сниппеты. */
     getToolbarItems(): Insertable[] {
         return [
@@ -190,6 +201,7 @@ export default class VlToolsPlugin extends Plugin {
         const actions: ToolbarAction[] = this.getToolbarItems().map((item) => ({
             id: `insert:${item.id}`,
             category: item.category,
+            tab: 'insert',
             label: item.label,
             hint: item.hint,
             icon: iconFor(item.id, item.category),
@@ -199,6 +211,7 @@ export default class VlToolsPlugin extends Plugin {
             actions.push({
                 id: `command:${command.id}`,
                 category: command.category || EXTERNAL_CATEGORY,
+                tab: 'insert',
                 label: command.label || appCommandName(this.app, command.id),
                 hint: command.id,
                 icon: command.icon || 'puzzle',
@@ -214,6 +227,7 @@ export default class VlToolsPlugin extends Plugin {
                 actions.push({
                     id: `handler-ext:${item.id}`,
                     category: item.category,
+                    tab: 'insert',
                     label: item.title,
                     hint: item.command,
                     icon: item.icon,
@@ -233,6 +247,7 @@ export default class VlToolsPlugin extends Plugin {
             actions.push({
                 id: `handler:${handler.id}`,
                 category: titleKey ? t(titleKey) : handler.group,
+                tab: tabForGroup(handler.group),
                 label: t(handler.titleKey, handler.titleParams),
                 hint: handler.descKey ? t(handler.descKey) : undefined,
                 icon: handler.icon ?? 'dot',
@@ -244,6 +259,7 @@ export default class VlToolsPlugin extends Plugin {
         return organizeActions(actions, {
             groupOrder: this.getToolbarCategories(),
             hiddenGroups: this.settings.hiddenToolbarGroups,
+            hiddenActions: this.settings.hiddenActions,
             favorites: this.settings.favorites,
             onlyFavorites: this.settings.toolbarOnlyFavorites,
             recent: this.settings.recent,

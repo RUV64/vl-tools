@@ -13,6 +13,8 @@ export interface ToolbarOrganizeOptions {
     groupOrder: string[];
     /** Скрытые группы. */
     hiddenGroups: string[];
+    /** Скрытые отдельные действия (по id). */
+    hiddenActions: string[];
     /** Избранные действия (для режима «только избранное»). */
     favorites: string[];
     /** Показывать только избранное. */
@@ -26,8 +28,8 @@ export interface ToolbarOrganizeOptions {
 }
 
 /**
- * Приводит список действий к показу: фильтр избранного → скрытие групп →
- * сортировка по `groupOrder` → «Недавние» сверху.
+ * Приводит список действий к показу: фильтр избранного → скрытие групп и
+ * отдельных действий → сортировка по `groupOrder` → «Недавние» сверху.
  */
 export function organizeActions(actions: ToolbarAction[], options: ToolbarOrganizeOptions): ToolbarAction[] {
     let visible = applyFavorites(actions, options.favorites, options.onlyFavorites);
@@ -35,6 +37,10 @@ export function organizeActions(actions: ToolbarAction[], options: ToolbarOrgani
     if (options.hiddenGroups.length > 0) {
         const hidden = new Set(options.hiddenGroups);
         visible = visible.filter((action) => !hidden.has(action.category));
+    }
+    if (options.hiddenActions.length > 0) {
+        const hidden = new Set(options.hiddenActions);
+        visible = visible.filter((action) => !hidden.has(action.id));
     }
 
     const order = options.groupOrder;
@@ -48,6 +54,11 @@ export function organizeActions(actions: ToolbarAction[], options: ToolbarOrgani
         .filter((action): action is ToolbarAction => Boolean(action));
 
     return [...recent.map((action) => ({ ...action, category: options.recentTitle })), ...sorted];
+}
+
+/** Оставляет действия выбранной вкладки. */
+export function filterByTab(actions: ToolbarAction[], tab: string): ToolbarAction[] {
+    return actions.filter((action) => (action.tab ?? 'insert') === tab);
 }
 
 /** Группирует действия по категории, сохраняя порядок появления. */

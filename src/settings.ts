@@ -37,6 +37,8 @@ export interface VlToolsSettings {
     toolbarDisplay: ToolbarDisplay;
     /** Скрытые группы панели. */
     hiddenToolbarGroups: string[];
+    /** Скрытые отдельные команды панели (id действий). */
+    hiddenActions: string[];
     /** Формат вставки спецсимволов. */
     symbolFormat: 'unicode' | 'html';
     /** Свои символы (расширение каталога). */
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     toolbarOnlyFavorites: false,
     toolbarDisplay: 'both',
     hiddenToolbarGroups: [],
+    hiddenActions: [],
     symbolFormat: 'unicode',
     customSymbols: [],
     language: 'auto',
@@ -234,7 +237,36 @@ export class VlToolsSettingTab extends PluginSettingTab {
                 },
             });
         });
+
+        items.push(this.heading(t('settings.panel.commands.heading')));
+        items.push({ name: t('settings.panel.commands.desc'), render: () => { /* описание */ } });
+        for (const handler of this.plugin.registry.list()) {
+            if (!handler.toolbar) continue;
+            const actionId = `handler:${handler.id}`;
+            items.push({
+                id: `command-${handler.id}`,
+                name: t(handler.titleKey, handler.titleParams),
+                render: (setting) => {
+                    setting.addToggle((toggle) =>
+                        toggle
+                            .setValue(!this.plugin.settings.hiddenActions.includes(actionId))
+                            .setTooltip(t('settings.panel.command.visible'))
+                            .onChange((value) => void this.toggleActionVisibility(actionId, value)),
+                    );
+                },
+            });
+        }
         return items;
+    }
+
+    /** Показывает/скрывает отдельную команду панели. */
+    private async toggleActionVisibility(id: string, visible: boolean): Promise<void> {
+        const hidden = new Set(this.plugin.settings.hiddenActions);
+        if (visible) hidden.delete(id);
+        else hidden.add(id);
+        this.plugin.settings.hiddenActions = [...hidden];
+        await this.plugin.saveSettings();
+        this.plugin.refreshToolbars();
     }
 
     /** Показывает/скрывает группу панели. */

@@ -64,6 +64,29 @@
     margin-bottom: 0.6em;
 }
 
+/* Вкладки панели/плавающего тулбара. */
+.vl-tools-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em;
+    margin-bottom: 0.5em;
+}
+
+.vl-tools-tab {
+    padding: 0.15em 0.5em;
+    border: none;
+    border-radius: 4px;
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+    background: var(--background-secondary);
+    cursor: pointer;
+}
+
+.vl-tools-tab.is-active {
+    color: var(--text-on-accent);
+    background: var(--interactive-accent);
+}
+
 /* Панель VL Tools (боковая вкладка): поиск + кнопки по группам. */
 .vl-tools-toolbar {
     padding: 0.4em;

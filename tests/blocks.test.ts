@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+    codeBlock,
+    dateStamp,
+    footnote,
+    horizontalRule,
+    image,
+    link,
+} from '../src/format/blocks';
+
+test('horizontalRule', () => {
+    assert.equal(horizontalRule(), '\n---\n');
+});
+
+test('codeBlock: с языком и без', () => {
+    assert.equal(codeBlock('const a = 1;'), '```\nconst a = 1;\n```');
+    assert.equal(codeBlock('x', 'js'), '```js\nx\n```');
+});
+
+test('footnote', () => {
+    assert.equal(footnote(), '[^1]');
+});
+
+test('link: с выделением и плейсхолдером', () => {
+    assert.equal(link('текст'), '[текст](url)');
+    assert.equal(link(''), '[текст](url)');
+});
+
+test('image: с подписью и плейсхолдером', () => {
+    assert.equal(image('лого'), '![лого](url)');
+    assert.equal(image(''), '![alt](url)');
+});
+
+test('dateStamp: формат YYYY-MM-DD', () => {
+    assert.equal(dateStamp(new Date(2026, 11, 27)), '2026-12-27');
+    assert.equal(dateStamp(new Date(2026, 0, 5)), '2026-01-05');
+});

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { ToolbarAction } from '../src/toolbar-action';
-import { groupActions, matchesQuery, organizeActions } from '../src/toolbar/model';
+import { filterByTab, groupActions, matchesQuery, organizeActions } from '../src/toolbar/model';
 
 function action(id: string, category: string, label = id, hint?: string): ToolbarAction {
     return { id, category, label, hint, run: () => { /* noop */ } };
@@ -11,6 +11,7 @@ function action(id: string, category: string, label = id, hint?: string): Toolba
 const BASE_OPTIONS = {
     groupOrder: [],
     hiddenGroups: [],
+    hiddenActions: [],
     favorites: [],
     onlyFavorites: false,
     recent: [],
@@ -28,6 +29,22 @@ test('organizeActions: скрывает группы', () => {
     const actions = [action('a', 'A'), action('b', 'B')];
     const visible = organizeActions(actions, { ...BASE_OPTIONS, hiddenGroups: ['B'] });
     assert.deepEqual(visible.map((a) => a.id), ['a']);
+});
+
+test('organizeActions: скрывает отдельные действия по id', () => {
+    const actions = [action('a', 'A'), action('b', 'A')];
+    const visible = organizeActions(actions, { ...BASE_OPTIONS, hiddenActions: ['b'] });
+    assert.deepEqual(visible.map((a) => a.id), ['a']);
+});
+
+test('filterByTab: оставляет действия вкладки', () => {
+    const actions: ToolbarAction[] = [
+        { id: 'a', category: 'X', tab: 'main', label: 'a', run: () => {} },
+        { id: 'b', category: 'X', tab: 'insert', label: 'b', run: () => {} },
+        { id: 'c', category: 'X', label: 'c', run: () => {} },
+    ];
+    assert.deepEqual(filterByTab(actions, 'main').map((a) => a.id), ['a']);
+    assert.deepEqual(filterByTab(actions, 'insert').map((a) => a.id), ['b', 'c']);
 });
 
 test('organizeActions: режим «только избранное»', () => {

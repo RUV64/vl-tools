@@ -1,0 +1,37 @@
+/**
+ * Вставка блочных элементов: чистые генераторы разметки (`string → string`).
+ * Применение к редактору — в `main.ts` (`insertText`).
+ */
+
+/** Горизонтальная линия (разрыв). */
+export function horizontalRule(): string {
+    return '\n---\n';
+}
+
+/** Блок кода с содержимым выделения и необязательным языком. */
+export function codeBlock(selection: string, language = ''): string {
+    return `\`\`\`${language}\n${selection}\n\`\`\``;
+}
+
+/** Сноска-заглушка. */
+export function footnote(): string {
+    return '[^1]';
+}
+
+/** Ссылка вокруг выделения (иначе — с плейсхолдером). */
+export function link(selection: string): string {
+    return `[${selection || 'текст'}](url)`;
+}
+
+/** Изображение вокруг подписи (иначе — с плейсхолдером). */
+export function image(selection: string): string {
+    return `![${selection || 'alt'}](url)`;
+}
+
+/** Дата в формате `YYYY-MM-DD`. */
+export function dateStamp(date: Date = new Date()): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}

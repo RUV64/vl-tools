@@ -1,4 +1,5 @@
 import { copyFormatLabel, toPlainText, type CopyFormat } from '../clipboard';
+import { codeBlock, dateStamp, footnote, horizontalRule, image, link } from '../format/blocks';
 import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
 import { INLINE_MARKS, isInlineActive } from '../format/inline';
 import {
@@ -12,6 +13,7 @@ import {
     type HeadingLevel,
     type ListKind,
 } from '../format/lines';
+import { alignTable, type TableAlign } from '../format/table-align';
 import { t } from '../i18n';
 import type VlToolsPlugin from '../main';
 import { typographer } from '../normalize';
@@ -46,6 +48,13 @@ const LISTS: { id: string; kind: ListKind; titleKey: string; icon: string }[] = 
     { id: 'bullet-list', kind: 'bullet', titleKey: 'lists.bullet', icon: 'list' },
     { id: 'numbered-list', kind: 'numbered', titleKey: 'lists.numbered', icon: 'list-ordered' },
     { id: 'checklist', kind: 'checklist', titleKey: 'lists.checklist', icon: 'list-checks' },
+];
+
+/** Выравнивания столбцов таблицы. */
+const TABLE_ALIGNS: { id: TableAlign; titleKey: string; icon: string }[] = [
+    { id: 'left', titleKey: 'tables.alignLeft', icon: 'align-left' },
+    { id: 'center', titleKey: 'tables.alignCenter', icon: 'align-center' },
+    { id: 'right', titleKey: 'tables.alignRight', icon: 'align-right' },
 ];
 
 /**
@@ -141,6 +150,53 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             group: 'style', kind: 'command', icon: 'remove-formatting', toolbar: true, requiresSelection: true,
             run: (ctx) => { if (ctx.editor) plugin.transform(ctx.editor, toPlainText, t('style.clear')); },
         },
+
+        // ── Блоки ───────────────────────────────────────────────────────────
+        {
+            id: 'hr', command: 'hr', titleKey: 'blocks.hr',
+            group: 'blocks', kind: 'command', icon: 'minus', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, horizontalRule()); },
+        },
+        {
+            id: 'code-block', command: 'code-block', titleKey: 'blocks.code',
+            group: 'blocks', kind: 'command', icon: 'code', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, codeBlock(ctx.editor.getSelection())); },
+        },
+        {
+            id: 'footnote', command: 'footnote', titleKey: 'blocks.footnote',
+            group: 'blocks', kind: 'command', icon: 'asterisk', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, footnote()); },
+        },
+        {
+            id: 'date', command: 'date', titleKey: 'blocks.date',
+            group: 'blocks', kind: 'command', icon: 'calendar', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, dateStamp()); },
+        },
+        {
+            id: 'link', command: 'link', titleKey: 'blocks.link',
+            group: 'blocks', kind: 'command', icon: 'link', toolbar: true, requiresSelection: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, link(ctx.editor.getSelection())); },
+        },
+        {
+            id: 'image', command: 'image', titleKey: 'blocks.image',
+            group: 'blocks', kind: 'command', icon: 'image', toolbar: true, requiresSelection: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, image(ctx.editor.getSelection())); },
+        },
+
+        // ── Таблицы: выравнивание ───────────────────────────────────────────
+        ...TABLE_ALIGNS.map((item): VlHandler => ({
+            id: `table-align-${item.id}`,
+            command: `table-align-${item.id}`,
+            titleKey: item.titleKey,
+            group: 'tables',
+            kind: 'command',
+            icon: item.icon,
+            toolbar: true,
+            requiresSelection: true,
+            run: (ctx) => {
+                if (ctx.editor) plugin.transform(ctx.editor, (text) => alignTable(text, item.id), t(item.titleKey));
+            },
+        })),
 
         {
             id: 'insert', command: 'insert', titleKey: 'commands.insert',
