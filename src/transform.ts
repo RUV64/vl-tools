@@ -76,13 +76,3 @@ export function escapeMarkdown(text: string): string {
 export function unescapeMarkdown(text: string): string {
     return text.replace(/\\([\\`*_{}[\]()#+\-.!|])/g, '$1');
 }
-
-/** Снимает служебную VL-разметку: метки/атрибуты/блок-ссылки, роли `{role}`…``. */
-export function stripVlMarkup(text: string): string {
-    return text
-        .replace(/\{#[\p{L}\p{N}_:-]+[^}\n]*\}/gu, '') // `{#id}` / `{#kind:label}` + `.class`
-        .replace(/\{-?\}/g, '') // `{-}`
-        .replace(/^\s*\([\p{L}][\p{L}\p{N}_.:-]*\)=\s*$/gmu, '') // `(label)=` строкой
-        .replace(/\s\^[\p{L}\p{N}][\p{L}\p{N}-]*\s*$/gmu, '') // `^block-id`
-        .replace(/\{[a-zA-Z]+(?::[a-zA-Z]+)?\}\`([^\`\n]+)\`/g, '$1'); // `{role}`target`` → target
-}

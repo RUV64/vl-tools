@@ -11,9 +11,6 @@ import { PRESETS, type CommandPreset } from './presets';
 import { EXPORT_PATH } from './portable';
 import { Snippet } from './snippets';
 
-/** Как выставлять каталог в списке команд Obsidian. */
-export type CommandMode = 'off' | 'grouped' | 'all';
-
 /** Настройки VL Tools. */
 export interface VlToolsSettings {
     /** Имя автора примечаний — подставляется в новые (локально для этой машины). */
@@ -22,8 +19,6 @@ export interface VlToolsSettings {
     configPath: string;
     /** Пользовательские сниппеты (локально для этой машины). */
     snippets: Snippet[];
-    /** Команды вставки: выкл. / по группам (выбор) / каждый элемент отдельно. */
-    commandMode: CommandMode;
     /** Внешние команды других плагинов (кнопки в панели). */
     externalCommands: ExternalCommand[];
     /** Открывать панель при запуске Obsidian. */
@@ -40,14 +35,12 @@ export interface VlToolsSettings {
     floatingFollowCursor: boolean;
     /** Регистрировать команды-алиасы старых плагинов (PasteTypo/Text2Table). */
     legacyAliasCommands: boolean;
-    /** Избранные действия панели (id, напр. `insert:bold`). */
+    /** Избранные действия панели (id, напр. `insert:symbol:nbsp`). */
     favorites: string[];
     /** Показывать в панели только избранное. */
     toolbarOnlyFavorites: boolean;
     /** Формат вставки спецсимволов. */
     symbolFormat: 'unicode' | 'html';
-    /** Включённые категории каталога (пусто — все). */
-    enabledCategories: string[];
     /** Свои символы (расширение каталога). */
     customSymbols: CustomSymbol[];
 }
@@ -56,7 +49,6 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     author: '',
     configPath: DEFAULT_CONFIG_PATH,
     snippets: [],
-    commandMode: 'grouped',
     externalCommands: [],
     toolbarOpenOnStartup: false,
     showRecent: true,
@@ -68,7 +60,6 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     favorites: [],
     toolbarOnlyFavorites: false,
     symbolFormat: 'unicode',
-    enabledCategories: [],
     customSymbols: [],
 };
 
@@ -93,7 +84,7 @@ export class VlToolsSettingTab extends PluginSettingTab {
 
         this.renderNotes(this.section(containerEl, 'Примечания', true));
         this.renderPanel(this.section(containerEl, 'Панель и команды'));
-        this.renderCatalog(this.section(containerEl, 'Каталог'));
+        this.renderCatalog(this.section(containerEl, 'Символы'));
         this.renderSnippets(this.section(containerEl, 'Сниппеты'));
         this.renderExternalCommands(this.section(containerEl, 'Внешние команды'));
         this.renderAdvanced(this.section(containerEl, 'Дополнительно'));
@@ -256,22 +247,6 @@ export class VlToolsSettingTab extends PluginSettingTab {
             );
 
         new Setting(containerEl)
-            .setName('Команды вставки')
-            .setDesc('Как выставлять каталог в списке команд: по группам (по команде на категорию, дальше — выбор) или каждый элемент отдельно (много команд).')
-            .addDropdown((dropdown) =>
-                dropdown
-                    .addOption('off', 'Только палитра')
-                    .addOption('grouped', 'По группам (рекомендуется)')
-                    .addOption('all', 'Каждый элемент')
-                    .setValue(this.plugin.settings.commandMode)
-                    .onChange(async (value) => {
-                        this.plugin.settings.commandMode = value as CommandMode;
-                        await this.plugin.saveSettings();
-                        this.plugin.refreshCommandRegistration();
-                    }),
-            );
-
-        new Setting(containerEl)
             .setName('Показывать «Недавние»')
             .setDesc('Группа недавно использованных действий сверху панели.')
             .addToggle((toggle) =>
@@ -349,27 +324,6 @@ export class VlToolsSettingTab extends PluginSettingTab {
                         this.plugin.refreshToolbars();
                     }),
             );
-
-        new Setting(containerEl).setName('Категории каталога').setHeading();
-        containerEl.createEl('p', {
-            cls: 'setting-item-description',
-            text: 'Пусто — показывать все.',
-        });
-        const allCategories = this.plugin.getCatalogCategories();
-        for (const category of allCategories) {
-            const enabled = this.plugin.settings.enabledCategories;
-            new Setting(containerEl).setName(category).addToggle((toggle) =>
-                toggle.setValue(enabled.length === 0 || enabled.includes(category)).onChange(async (value) => {
-                    const current = new Set(this.plugin.settings.enabledCategories);
-                    if (current.size === 0) for (const name of allCategories) current.add(name);
-                    if (value) current.add(category);
-                    else current.delete(category);
-                    this.plugin.settings.enabledCategories = [...current];
-                    await this.plugin.saveSettings();
-                    this.plugin.refreshToolbars();
-                }),
-            );
-        }
 
         new Setting(containerEl).setName('Свои символы').setHeading();
         const symbols = this.plugin.settings.customSymbols;
@@ -536,6 +490,13 @@ export class VlToolsSettingTab extends PluginSettingTab {
                         this.display();
                     }).open(),
                 ),
+            );
+
+        new Setting(containerEl)
+            .setName('Вставка VL (vl-markdown)')
+            .setDesc('Добавить в панель команды вставки конструкций VL из плагина vl-markdown.')
+            .addButton((button) =>
+                button.setButtonText('Добавить').onClick(() => void this.plugin.addVlMarkdownCommands()),
             );
 
         new Setting(containerEl).setName('Пресеты').setHeading();

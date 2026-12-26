@@ -6,8 +6,6 @@
  * буфером обмена — в `main.ts`.
  */
 
-import { stripVlMarkup } from './transform';
-
 /** Форма, в которой текст кладётся в буфер. */
 export type CopyFormat = 'markdown' | 'plain' | 'html' | 'inline-code';
 
@@ -38,8 +36,6 @@ export function toPlainText(markdown: string): string {
     text = text.replace(/^[ \t]{0,3}`{3,}[^\n]*\n?/gm, '');
     text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1'); // ![alt](url) → alt
     text = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'); // [text](url) → text
-    // VL-разметку снимаем до инлайн-кода: роли сами содержат обратные кавычки.
-    text = stripVlMarkup(text);
     text = text.replace(/`([^`]*)`/g, '$1'); // `code` → code
     text = text.replace(/\*\*([^*]+)\*\*/g, '$1');
     text = text.replace(/\*([^*]+)\*/g, '$1');

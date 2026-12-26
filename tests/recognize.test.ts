@@ -15,12 +15,6 @@ test("URL → автоссылка и ссылка", () => {
   );
 });
 
-test("путь картинки → {figure}", () => {
-  const out = byId("assets/pic.png", "image-figure").apply("assets/pic.png");
-  assert.match(out, /```\{figure\} assets\/pic\.png/);
-  assert.match(out, /:align: left/);
-});
-
 test("detectDelimiter: согласованные строки → разделитель", () => {
   assert.equal(detectDelimiter("a,b\nc,d"), ",");
   assert.equal(detectDelimiter("a;b\nc;d"), ";");
@@ -34,20 +28,9 @@ test("CSV → таблица", () => {
   assert.equal(out, "|  |  |\n| --- | --- |\n| a | b |\n| c | d |");
 });
 
-test("заголовок → метка раздела", () => {
-  assert.equal(
-    byId("# Введение", "heading-label").apply("# Введение"),
-    "# Введение {#sec:}"
-  );
-});
-
 test("список → таблица (маркеры сняты)", () => {
   const out = byId("- один\n- два\n- три", "list-table").apply("- один\n- два\n- три");
   assert.equal(out, "|  |  |\n| --- | --- |\n| один | два |\n| три |  |");
-});
-
-test("bib-ключ → {cite}", () => {
-  assert.equal(byId("knuth1984", "citation").apply("knuth1984"), "{cite}`knuth1984`");
 });
 
 test("обычный текст → нет предложений", () => {

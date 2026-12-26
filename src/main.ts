@@ -2,14 +2,11 @@ import { Editor, MarkdownView, Menu, Notice, Plugin } from 'obsidian';
 
 import { applyBlockEdits, planBlockEdits } from './block-edit';
 import {
-    activeWrapIds,
     allInsertables,
     applyInsertable,
     customSymbolInsertables,
-    filterEnabledCategories,
     Insertable,
     parseCustomSymbols,
-    slugify,
 } from './catalog';
 import { COPY_FORMAT_LABELS, CopyFormat, formatCopy } from './clipboard';
 import { assignAuthorColor, colorForAuthor } from './colors';
@@ -17,8 +14,6 @@ import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { emptyConfig, readConfig, writeConfig, type VlToolsConfig } from './config';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { FloatingToolbar } from './floating-toolbar';
-import { FrontmatterModal } from './frontmatter-modal';
-import { GridModal } from './grid-modal';
 import { iconFor, RECENT_CATEGORY } from './icons';
 import { aliasCommandId, aliasCommandName, LEGACY_ALIASES } from './legacy';
 import { INSERT_PALETTE_TITLE, InsertPaletteModal } from './modal';
@@ -27,15 +22,14 @@ import { EXPORT_PATH, parsePortable, serializePortable } from './portable';
 import { menuSuggestions, suggestions } from './recognize';
 import { parseReviews, ReviewNote, unwrapReviews, wrapReview } from './review';
 import { REVIEW_ADD_TITLE, REVIEW_EDIT_TITLE, ReviewModal } from './review-modal';
-import { DEFAULT_SETTINGS, VlToolsSettings, VlToolsSettingTab, type CommandMode } from './settings';
-import { parseSnippets, snippetToInsertable, type Snippet } from './snippets';
+import { DEFAULT_SETTINGS, VlToolsSettings, VlToolsSettingTab } from './settings';
+import { parseSnippets, snippetToInsertable } from './snippets';
 import { cleanupSpecialSymbols, wrapNoBreak } from './symbols';
 import { ActionSuggestModal } from './suggest-modal';
 import { type ToolbarAction } from './toolbar-action';
 import { VL_TOOLS_TOOLBAR_VIEW, VlToolsToolbarView } from './toolbar-view';
-import { parseStringList, applyFavorites } from './util';
-import { describeFence, getVlMarkdownApi } from './vl-markdown';
-import { csvToTable, escapeMarkdown, stripVlMarkup, unescapeMarkdown } from './transform';
+import { applyFavorites, parseStringList } from './util';
+import { csvToTable, escapeMarkdown, unescapeMarkdown } from './transform';
 import {
     buildTable,
     ConversionOptions,
@@ -46,17 +40,18 @@ import {
 import { TableOptionsModal } from './table-modal';
 
 /**
- * VL Tools — вставка, преобразование и копирование символов и конструкций
- * VL Markdown. Текущий каркас: палитра вставки (спецсимволы + базовые
- * конструкции), очистка спецсимволов, запрет переноса, текст ↔ таблица,
- * редакционные примечания к фрагменту. Конструкции extras — этап T2
- * (см. `docs/vl-tools-plan.md`).
+ * VL Tools — **общие утилиты редактора + универсальный тулбар**: спецсимволы
+ * (перенос PasteTypo), текст↔таблица (перенос Text2Table), типографская чистка,
+ * копирование в формах, редакционные примечания.
+ *
+ * VL-конструкции (директивы, роли, метки, подстановки, мастера) вынесены в
+ * рендерер **`vl-markdown`** (`src/author/`); тулбар показывает их команды через
+ * реестр команд Obsidian (как внешние). См. `KNOWLEDGE.md`.
  */
 export default class VlToolsPlugin extends Plugin {
     settings!: VlToolsSettings;
     private config: VlToolsConfig = emptyConfig();
     private registeredCommandIds = new Set<string>();
-    private appliedCommandMode: CommandMode | null = null;
     private floatingToolbar: FloatingToolbar | null = null;
 
     async onload(): Promise<void> {
@@ -72,7 +67,7 @@ export default class VlToolsPlugin extends Plugin {
 
         this.addCommand({
             id: 'insert',
-            name: 'Вставить символ или конструкцию',
+            name: 'Вставить символ или сниппет',
             editorCallback: (editor: Editor) => this.openPalette(editor),
         });
 
@@ -139,8 +134,7 @@ export default class VlToolsPlugin extends Plugin {
         this.addCommand({
             id: 'escape-markdown',
             name: 'Экранировать Markdown',
-            editorCallback: (editor: Editor) =>
-                this.transform(editor, escapeMarkdown, 'экранировано'),
+            editorCallback: (editor: Editor) => this.transform(editor, escapeMarkdown, 'экранировано'),
         });
 
         this.addCommand({
@@ -151,13 +145,6 @@ export default class VlToolsPlugin extends Plugin {
         });
 
         this.addCommand({
-            id: 'strip-vl-markup',
-            name: 'Снять VL-разметку',
-            editorCallback: (editor: Editor) =>
-                this.transform(editor, stripVlMarkup, 'VL-разметка снята'),
-        });
-
-        this.addCommand({
             id: 'typographer',
             name: 'Типографская чистка',
             editorCallback: (editor: Editor) =>
@@ -165,27 +152,16 @@ export default class VlToolsPlugin extends Plugin {
         });
 
         this.addCommand({
-            id: 'grid-wizard',
-            name: 'Сетка… (мастер)',
+            id: 'typographer-note',
+            name: 'Типографская чистка заметки (блочно)',
             editorCallback: (editor: Editor) =>
-                new GridModal(this.app, (markup) => {
-                    editor.replaceSelection(`\n${markup}`);
-                    new Notice('VL Tools: сетка вставлена.');
-                }).open(),
+                this.applyBlockTransform(editor, typographer, 'типографская чистка'),
         });
 
         this.addCommand({
-            id: 'frontmatter-wizard',
-            name: 'Frontmatter… (мастер)',
-            editorCallback: (editor: Editor) =>
-                new FrontmatterModal(this.app, (markup) => {
-                    if (!markup) {
-                        new Notice('VL Tools: шапка пуста.');
-                        return;
-                    }
-                    editor.replaceRange(markup, { line: 0, ch: 0 }, { line: 0, ch: 0 });
-                    new Notice('VL Tools: frontmatter вставлен.');
-                }).open(),
+            id: 'typographer-file',
+            name: 'Типографская чистка файла (vault, блочно)',
+            callback: () => void this.applyBlockTransformToFile(),
         });
 
         this.addCommand({
@@ -198,12 +174,6 @@ export default class VlToolsPlugin extends Plugin {
             id: 'import-config',
             name: 'Импорт настроек (сниппеты, команды, избранное)',
             callback: () => void this.importConfig(),
-        });
-
-        this.addCommand({
-            id: 'detect-construct',
-            name: 'Конструкция под курсором (vl-markdown)',
-            editorCallback: (editor: Editor) => this.detectConstruct(editor),
         });
 
         for (const format of ['markdown', 'plain', 'html', 'inline-code'] as CopyFormat[]) {
@@ -223,19 +193,6 @@ export default class VlToolsPlugin extends Plugin {
             });
         }
 
-        this.addCommand({
-            id: 'typographer-note',
-            name: 'Типографская чистка заметки (блочно)',
-            editorCallback: (editor: Editor) =>
-                this.applyBlockTransform(editor, typographer, 'типографская чистка'),
-        });
-
-        this.addCommand({
-            id: 'typographer-file',
-            name: 'Типографская чистка файла (vault, блочно)',
-            callback: () => void this.applyBlockTransformToFile(),
-        });
-
         this.registerView(VL_TOOLS_TOOLBAR_VIEW, (leaf) => new VlToolsToolbarView(leaf, this));
         this.addRibbonIcon('wand-2', 'VL Tools: панель', () => void this.activateToolbar());
         this.addCommand({
@@ -253,8 +210,13 @@ export default class VlToolsPlugin extends Plugin {
             name: 'Плавающий тулбар: показать/скрыть',
             callback: () => this.floatingToolbar?.toggle(),
         });
-        this.appliedCommandMode = this.settings.commandMode;
-        this.registerCommandsForMode();
+
+        this.addCommand({
+            id: 'add-latest-vl-commands',
+            name: 'Добавить команды вставки VL (vl-markdown) в панель',
+            callback: () => this.addVlMarkdownCommands(),
+        });
+
         if (this.settings.legacyAliasCommands) this.registerLegacyAliases();
 
         if (this.settings.toolbarOpenOnStartup) {
@@ -263,7 +225,6 @@ export default class VlToolsPlugin extends Plugin {
 
         this.registerEvent(
             this.app.workspace.on('editor-change', () => {
-                this.refreshActive();
                 if (this.settings.floatingFollowCursor) this.floatingToolbar?.positionAtSelection();
             }),
         );
@@ -287,7 +248,6 @@ export default class VlToolsPlugin extends Plugin {
         this.settings.recent = parseStringList(data?.recent);
         this.settings.categoryOrder = parseStringList(data?.categoryOrder);
         this.settings.favorites = parseStringList(data?.favorites);
-        this.settings.enabledCategories = parseStringList(data?.enabledCategories);
         this.settings.customSymbols = parseCustomSymbols(data?.customSymbols);
         const position = data?.floatingPosition as { x?: unknown; y?: unknown } | undefined;
         this.settings.floatingPosition =
@@ -334,7 +294,6 @@ export default class VlToolsPlugin extends Plugin {
     /**
      * Раскрашивает примечания по автору: явный `data-color`, иначе —
      * переопределение из vault-конфига, иначе — детерминированно из имени.
-     * Цвет — в CSS-переменную `--vl-review-color`.
      */
     private colorizeReviews(el: HTMLElement): void {
         const spans = Array.from(el.querySelectorAll<HTMLElement>('.vl-review'));
@@ -359,7 +318,7 @@ export default class VlToolsPlugin extends Plugin {
     }
 
     private openPalette(editor: Editor): void {
-        const items = [...allInsertables(), ...this.settings.snippets.map(snippetToInsertable)];
+        const items = this.getToolbarItems();
         new InsertPaletteModal(
             this.app,
             items,
@@ -395,28 +354,17 @@ export default class VlToolsPlugin extends Plugin {
         new Notice(`VL Tools: вставлено — ${item.label}.`);
     }
 
-    /** Элементы для панели и палитры: каталог (символы + конструкции + свои) и сниппеты. */
+    /** Элементы `vl-tools`: спецсимволы (+ свои) и сниппеты. */
     getToolbarItems(): Insertable[] {
-        const catalog = filterEnabledCategories(
-            [...allInsertables(this.settings.symbolFormat), ...customSymbolInsertables(this.settings.customSymbols)],
-            this.settings.enabledCategories,
-        );
-        return [...catalog, ...this.settings.snippets.map(snippetToInsertable)];
-    }
-
-    /** Категории каталога (без сниппетов и внешних команд) — для настроек. */
-    getCatalogCategories(): string[] {
-        const categories = new Set<string>();
-        const items = [
+        return [
             ...allInsertables(this.settings.symbolFormat),
             ...customSymbolInsertables(this.settings.customSymbols),
+            ...this.settings.snippets.map(snippetToInsertable),
         ];
-        for (const item of items) categories.add(item.category);
-        return [...categories];
     }
 
     /**
-     * Действия панели: вставки каталога и сниппетов + внешние команды.
+     * Действия панели: вставки `vl-tools` и сниппетов + внешние команды.
      * Группы упорядочены (`categoryOrder`), сверху — «Недавние» (если включено).
      */
     getToolbarActions(): ToolbarAction[] {
@@ -453,11 +401,6 @@ export default class VlToolsPlugin extends Plugin {
         return [...recent.map((action) => ({ ...action, category: RECENT_CATEGORY })), ...sorted];
     }
 
-    /** Избранные действия панели. */
-    getFavorites(): string[] {
-        return this.settings.favorites;
-    }
-
     /** Переключает действие в избранном. */
     async toggleFavorite(id: string): Promise<void> {
         const favorites = this.settings.favorites.filter((value) => value !== id);
@@ -477,26 +420,6 @@ export default class VlToolsPlugin extends Plugin {
         const order = this.settings.categoryOrder.filter((category) => present.has(category));
         const rest = [...present].filter((category) => !order.includes(category));
         return [...order, ...rest];
-    }
-
-    /** Контекст активного редактора: текст и смещения выделения. */
-    getActiveContext(): { text: string; from: number; to: number } | null {
-        const editor = this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
-        if (!editor) return null;
-        return {
-            text: editor.getValue(),
-            from: editor.posToOffset(editor.getCursor('from')),
-            to: editor.posToOffset(editor.getCursor('to')),
-        };
-    }
-
-    /** id действий-обёрток, активных на текущем выделении (подсветка кнопок). */
-    getActiveWrapIds(): string[] {
-        const context = this.getActiveContext();
-        if (!context || context.from >= context.to) return [];
-        return activeWrapIds(this.getToolbarItems(), context.text, context.from, context.to).map(
-            (id) => `insert:${id}`,
-        );
     }
 
     /** Запоминает действие как недавнее (в начало, не более 10). */
@@ -525,6 +448,30 @@ export default class VlToolsPlugin extends Plugin {
         this.insert(editor, item);
     }
 
+    /**
+     * Добавляет в панель команды вставки VL из `vl-markdown` (групповые) —
+     * как внешние. Так тулбар остаётся универсальным, а знание диалекта живёт
+     * в рендерере.
+     */
+    async addVlMarkdownCommands(): Promise<void> {
+        const registry = (this.app as unknown as {
+            commands?: { listCommands(): { id: string; name: string }[] };
+        }).commands;
+        const commands = registry?.listCommands().filter((command) => command.id.startsWith('vl-markdown:vl-insert'));
+        if (!commands || commands.length === 0) {
+            new Notice('VL Tools: не найдены команды вставки vl-markdown.');
+            return;
+        }
+        for (const command of commands) {
+            if (!this.settings.externalCommands.some((c) => c.id === command.id)) {
+                this.settings.externalCommands.push({ id: command.id, label: command.name, category: 'VL Markdown' });
+            }
+        }
+        await this.saveSettings();
+        this.refreshToolbars();
+        new Notice(`VL Tools: добавлено команд — ${commands.length}.`);
+    }
+
     /** Открывает (или показывает уже открытую) панель VL Tools. */
     async activateToolbar(): Promise<void> {
         const existing = this.app.workspace.getLeavesOfType(VL_TOOLS_TOOLBAR_VIEW);
@@ -544,13 +491,6 @@ export default class VlToolsPlugin extends Plugin {
             (leaf.view as VlToolsToolbarView).refresh();
         }
         this.floatingToolbar?.refresh();
-    }
-
-    /** Обновляет подсветку активного форматирования в открытых панелях. */
-    private refreshActive(): void {
-        for (const leaf of this.app.workspace.getLeavesOfType(VL_TOOLS_TOOLBAR_VIEW)) {
-            (leaf.view as VlToolsToolbarView).refresh();
-        }
     }
 
     /** Запоминает позицию плавающего тулбара. */
@@ -599,75 +539,10 @@ export default class VlToolsPlugin extends Plugin {
         new Notice('VL Tools: настройки загружены.');
     }
 
-    /** Сообщает конструкцию vl-markdown под курсором (если плагин доступен). */
-    private detectConstruct(editor: Editor): void {
-        const api = getVlMarkdownApi(this.app);
-        if (!api) {
-            new Notice('VL Tools: vl-markdown не установлен.');
-            return;
-        }
-        const offset = editor.posToOffset(editor.getCursor());
-        const fence = api.fenceAt(editor.getValue(), offset);
-        if (!fence) {
-            new Notice('VL Tools: конструкция не найдена.');
-            return;
-        }
-        new Notice(`VL Tools: ${describeFence(fence)}`);
-    }
-
-    /**
-     * Регистрирует команды вставки по выбранному режиму: `off` — ничего,
-     * `grouped` — по команде на категорию (с выбором внутри), `all` — каждый
-     * элемент отдельной командой. Уже зарегистрированные не дублируются.
-     */
-    private registerCommandsForMode(): void {
-        const mode = this.settings.commandMode;
-        if (mode === 'off') return;
-
-        if (mode === 'all') {
-            for (const item of allInsertables()) {
-                this.addInsertCommand(`insert-${slugify(item.id)}`, `Вставить: ${item.label}`, item);
-            }
-            return;
-        }
-
-        for (const category of this.catalogCategories()) {
-            const id = `insert-cat-${slugify(category)}`;
-            this.registerCommand(id, `Вставить: ${category}…`, (editor) =>
-                this.openCategoryPalette(editor, category),
-            );
-        }
-    }
-
-    /** Регистрирует команду вставки элемента (если ещё не зарегистрирована). */
-    private addInsertCommand(id: string, name: string, item: Insertable): void {
-        this.registerCommand(id, name, (editor) => this.insert(editor, item));
-    }
-
-    /** Добавляет команду с защитой от повторной регистрации. */
-    private registerCommand(id: string, name: string, action: (editor: Editor) => void): void {
-        if (this.registeredCommandIds.has(id)) return;
-        this.registeredCommandIds.add(id);
-        this.addCommand({ id, name, editorCallback: action });
-    }
-
-    /**
-     * Применяет смену режима команд. Добавление действует сразу; сокращение —
-     * после перезагрузки плагина (Obsidian не убирает команды).
-     */
+    /** Применяет настройку «команды-алиасы» (включение сразу; выключение — перезагрузка). */
     refreshCommandRegistration(): void {
         if (this.settings.legacyAliasCommands) this.registerLegacyAliases();
-
-        const mode = this.settings.commandMode;
-        if (this.appliedCommandMode === mode) return;
-
-        const shrinking =
-            mode === 'off' || (this.appliedCommandMode === 'all' && mode === 'grouped');
-        this.appliedCommandMode = mode;
-        this.registerCommandsForMode();
-        if (shrinking) {
-            new Notice('VL Tools: часть команд уберётся после перезагрузки плагина.');
-        }
+        else new Notice('VL Tools: команды-алиасы уберутся после перезагрузки плагина.');
     }
 
     /** Команды-алиасы старых плагинов (PasteTypo/Text2Table) для перепривязки хоткеев. */
@@ -682,27 +557,6 @@ export default class VlToolsPlugin extends Plugin {
                 callback: () => void executeAppCommand(this.app, `vl-tools:${alias.targetId}`),
             });
         }
-    }
-
-    /** Категории каталога (включая «Сниппеты») в порядке появления. */
-    private catalogCategories(): string[] {
-        const categories = new Set<string>();
-        for (const item of this.getToolbarItems()) categories.add(item.category);
-        return [...categories];
-    }
-
-    /** Палитра, отфильтрованная по категории (для групповых команд). */
-    private openCategoryPalette(editor: Editor, category: string): void {
-        const items = this.getToolbarItems().filter((item) => item.category === category);
-        new InsertPaletteModal(
-            this.app,
-            items,
-            (item: Insertable) => this.insert(editor, item),
-            `VL Tools: ${category}`,
-            editor.getSelection(),
-            new Set(this.settings.favorites),
-            (id) => void this.toggleFavorite(id),
-        ).open();
     }
 
     /**

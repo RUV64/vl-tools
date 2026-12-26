@@ -22,10 +22,6 @@ test("toPlainText: код-блок сохраняет содержимое бе�
   assert.equal(toPlainText(md), "текст\nconst a = 1;\nдальше");
 });
 
-test("toPlainText: снимает VL-разметку", () => {
-  assert.equal(toPlainText("{ref}`fig:logo` и {#tbl:1}"), "fig:logo и");
-});
-
 test("toInlineCode подбирает обрамление под кавычки в тексте", () => {
   assert.equal(toInlineCode("код"), "`код`");
   assert.equal(toInlineCode("a `b` c"), "``a `b` c``");

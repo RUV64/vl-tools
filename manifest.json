@@ -1,7 +1,7 @@
 {
   "id": "vl-tools",
   "name": "VL Tools",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.1.0",
   "description": "Вставка, преобразование и копирование символов и конструкций VL Markdown (ядро + extras).",
   "author": "Yuri Rodionov",

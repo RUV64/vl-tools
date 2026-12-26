@@ -74,7 +74,6 @@ export class FloatingToolbar {
                 actions = actions.filter((a) => `${a.label} ${a.category} ${a.hint ?? ''}`.toLowerCase().includes(q));
             }
             list.empty();
-            const active = new Set(this.plugin.getActiveWrapIds());
             let category = '';
             let group: HTMLElement | null = null;
             for (const action of actions) {
@@ -83,7 +82,7 @@ export class FloatingToolbar {
                     group = list.createDiv({ cls: 'vl-tools-toolbar-group' });
                     group.createDiv({ cls: 'vl-tools-toolbar-group-title', text: category });
                 }
-                createActionButton(group as HTMLElement, action, active.has(action.id));
+                createActionButton(group as HTMLElement, action);
             }
         };
         this.renderList();

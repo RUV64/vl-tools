@@ -95,7 +95,6 @@ export class VlToolsToolbarView extends ItemView {
             return;
         }
 
-        const active = new Set(this.plugin.getActiveWrapIds());
         let category = '';
         let group: HTMLElement | null = null;
         for (const action of actions) {
@@ -104,7 +103,7 @@ export class VlToolsToolbarView extends ItemView {
                 group = this.listEl.createDiv({ cls: 'vl-tools-toolbar-group' });
                 group.createDiv({ cls: 'vl-tools-toolbar-group-title', text: category });
             }
-            createActionButton(group as HTMLElement, action, active.has(action.id));
+            createActionButton(group as HTMLElement, action);
         }
     }
 }

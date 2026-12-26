@@ -1,6 +1,6 @@
 /**
- * Умные действия по выделению: определить, что выделено, и предложить
- * подходящее преобразование.
+ * Умные действия по выделению (общие, не VL): URL, CSV/TSV, список.
+ * VL-действия (`{figure}`, `{cite}`, метка) — в `vl-markdown` (`src/author/`).
  *
  * Функции чистые (`string → Suggestion[]`), тестируются без Obsidian.
  */
@@ -18,10 +18,7 @@ export interface Suggestion {
 }
 
 const URL_RE = /^https?:\/\/\S+$/i;
-const IMAGE_RE = /\.(?:png|jpe?g|gif|svg|webp|avif|bmp)(?:[?#].*)?$/i;
 const LIST_RE = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\S/m;
-const HEADING_RE = /^#{1,6}[ \t]+\S/m;
-const CITATION_RE = /^[A-Za-z][\w.:-]*\d{4}[\w.-]*$/;
 
 /** Однострочный текст без пробелов по краям (для URL/пути/ключа). */
 function singleLine(text: string): string | null {
@@ -67,15 +64,6 @@ export function suggestions(text: string): Suggestion[] {
         });
     }
 
-    if (token && IMAGE_RE.test(token)) {
-        out.push({
-            id: 'image-figure',
-            label: 'Вставить рисунок',
-            hint: '```{figure}',
-            apply: (sel) => `\n\`\`\`{figure} ${sel.trim()}\n:alt: \n:align: left\n\nПодпись рисунка.\n\`\`\`\n`,
-        });
-    }
-
     const delimiter = detectDelimiter(text);
     if (delimiter) {
         out.push({
@@ -83,15 +71,6 @@ export function suggestions(text: string): Suggestion[] {
             label: 'Таблица из CSV',
             hint: `разделитель «${delimiter === '\t' ? 'таб' : delimiter}»`,
             apply: (sel) => csvToTable(sel, detectDelimiter(sel) ?? delimiter, false),
-        });
-    }
-
-    if (HEADING_RE.test(text)) {
-        out.push({
-            id: 'heading-label',
-            label: 'Метка раздела',
-            hint: '{#sec:…}',
-            apply: (sel) => `${sel.trimEnd()} {#sec:}`,
         });
     }
 
@@ -106,15 +85,6 @@ export function suggestions(text: string): Suggestion[] {
                     2,
                     false,
                 ),
-        });
-    }
-
-    if (token && CITATION_RE.test(token)) {
-        out.push({
-            id: 'citation',
-            label: 'Оформить как {cite}',
-            hint: '{cite}`…`',
-            apply: (sel) => `{cite}\`${sel.trim()}\``,
         });
     }
 
