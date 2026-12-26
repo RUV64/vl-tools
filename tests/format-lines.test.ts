@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { applyHeading, applyList, isHeadingActive, isListActive } from '../src/format/lines';
+import { applyHeading, applyList, indentLines, isHeadingActive, isListActive, isQuoteActive, toggleQuote } from '../src/format/lines';
 
 test('applyHeading: ставит и снимает уровень', () => {
     assert.equal(applyHeading('текст', 2), '## текст');
@@ -45,4 +45,20 @@ test('isListActive', () => {
     assert.equal(isListActive('1. a', 'numbered'), true);
     assert.equal(isListActive('- [ ] a', 'checklist'), true);
     assert.equal(isListActive('a', 'bullet'), false);
+});
+
+test('indentLines: увеличивает и уменьшает отступ', () => {
+    assert.equal(indentLines('a\nb', 1), '    a\n    b');
+    assert.equal(indentLines('    a\n    b', -1), 'a\nb');
+    assert.equal(indentLines('a\n\nb', 1), '    a\n\n    b'); // пустая строка не трогается
+});
+
+test('toggleQuote: включает и выключает цитату', () => {
+    assert.equal(toggleQuote('a\nb'), '> a\n> b');
+    assert.equal(toggleQuote('> a\n> b'), 'a\nb');
+});
+
+test('isQuoteActive', () => {
+    assert.equal(isQuoteActive('> a'), true);
+    assert.equal(isQuoteActive('a'), false);
 });

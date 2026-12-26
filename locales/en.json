@@ -29,6 +29,7 @@
   "groups.headings": "Headings",
   "groups.lists": "Lists",
   "groups.paragraph": "Paragraph",
+  "groups.style": "Style",
   "groups.blocks": "Blocks",
   "groups.templates": "Templates",
   "groups.tables": "Tables",
@@ -58,6 +59,10 @@
   "lists.bullet": "Bulleted list",
   "lists.numbered": "Numbered list",
   "lists.checklist": "Checklist",
+  "paragraph.indent": "Increase indent",
+  "paragraph.outdent": "Decrease indent",
+  "paragraph.quote": "Quote",
+  "style.clear": "Clear formatting",
 
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "plain text",

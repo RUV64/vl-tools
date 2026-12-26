@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 136
+- **Тесты ядра:** 139
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 136 тестов
+pnpm test            # node --test — 139 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -62,10 +62,10 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `catalog.ts` | каталог **символов** (+ свои): `Insertable`, `allInsertables`, `filterInsertables`, `filterByCategory`, `applyInsertable`, `previewText` |
 | `format/inline.ts` | инлайновые маркеры: `INLINE_MARKS`, `isInlineActive`, `toggleInline` |
 | `format/case.ts` | регистр: `toUpperCase`, `toLowerCase`, `toTitleCase`, `toSentenceCase` |
-| `format/lines.ts` | строки выделения: `applyHeading`/`isHeadingActive`, `applyList`/`isListActive` |
+| `format/lines.ts` | строки выделения: `applyHeading`/`isHeadingActive`, `applyList`/`isListActive`, `indentLines`, `toggleQuote`/`isQuoteActive` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
-| `vl-api.ts` | VL-контракт: `VlApi`/`VlApiDescriptor`, `parseDescriptor`, `externalToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
+| `vl-api.ts` | VL-контракт: `VlApi`/`VlHandlersProvider`, `parseProvider`, `providerToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
 | `presets.ts` | пресеты команд известных плагинов (`PRESETS`, данные — `constants/presets.json`) |
 | `icons.ts` | иконки Lucide: `iconFor`, `CATEGORY_ICONS`, `ICON_CHOICES`, `RECENT_CATEGORY` (данные — `constants/icons.json`) |
 | `i18n/core.ts` | ядро локализации: словари, `t()`, `setLocale`/`getLocale`, выбор локали по коду языка |
@@ -117,7 +117,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 **формат текста** (`bold`, `italic`, `strike`, `highlight`, `code`,
 `superscript`, `subscript`), **регистр** (`uppercase`, `lowercase`,
 `title-case`, `sentence-case`), **заголовки** (`h1`–`h6`, `paragraph`) и
-**списки** (`bullet-list`, `numbered-list`, `checklist`).
+**списки** (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`,
+`outdent`, `quote`) и **стиль** (`clear-formatting`).
 
 Плюс контекстное меню редактора: умные действия, палитра, типографская чистка.
 
@@ -188,9 +189,10 @@ VL-конструкции вставляются командами `vl-markdown
   команды Obsidian, и в панель. Формат/регистр — чистые функции (`src/format/`).
   Подсветка кнопок — по `isActive` (для инлайнового формата).
 - **Внешние плагины — два уровня** (§9): 0 — откат через реестр команд Obsidian
-  (настройка «Внешние команды»); 1 — runtime-API `vlApi.registerHandlers` с
-  дескриптором `{ groups, handlers }`. Версия контракта — semver
-  (`VL_API_VERSION`), совместимость по мажору. Дескрипторы — в памяти.
+  (настройка «Внешние команды»); 1 — runtime-API `plugin.api.registerHandlers(provider)`
+  с провайдером `{ pluginId, pluginName, version, groups, handlers }` (у обработчиков
+  локализованный `title` и `run(ctx)`). Версия контракта — semver
+  (`VL_API_VERSION`), совместимость по мажору. Провайдеры — в памяти.
 - **Блочные записи** — минимум git-диффа.
 
 ## 8. Что осталось
@@ -215,11 +217,13 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-26 | **Фаза 4 (внешние плагины):** VL-контракт — `src/vl-api.ts` (`vlApi.registerHandlers`, дескриптор `{groups,handlers}`, semver-совместимость), кнопки панели из дескрипторов + откат на реестр команд; `docs/vl-contract.md`. Тесты 113 → 120. |
 | 2026-12-26 | **Фаза 6 (начало):** формат текста (`src/format/inline.ts`: 7 маркеров) и регистр (`src/format/case.ts`: 4) — команды + кнопки панели (обработчики с `toolbar`), подсветка по `isActive`. Тесты 120 → 127. |
 | 2026-12-26 | **Фаза 6:** заголовки (`h1`–`h6`, `paragraph`) и списки (`bullet-list`, `numbered-list`, `checklist`) — `src/format/lines.ts`, с подсветкой. Тесты 127 → 136. |
+| 2026-12-26 | **VL-контракт выровнен** с ожиданием sibling-плагинов: `plugin.api.registerHandlers(provider)` (`{ pluginId, pluginName, version, groups, handlers }`, локализованный `title`, `run(ctx)`); обновлены `docs/vl-contract.md` и тесты. |
+| 2026-12-27 | **Фаза 6:** абзац (`indent`, `outdent`, `quote`) и стиль (`clear-formatting`); группы «Абзац»/«Стиль». Написаны `docs/vlt-recommends.md` в sibling-репозиториях (`vlm`, `rutyp`, `vl-spell`, `vaultline`, `vl-collab`). Тесты 136 → 139. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 136.
+  (`gh`). Версия 2.0.0; тесты 139.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

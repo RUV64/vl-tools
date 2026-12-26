@@ -19,6 +19,7 @@ export const GROUPS: GroupDefinition[] = [
     { id: 'headings', titleKey: 'groups.headings', icon: 'heading' },
     { id: 'lists', titleKey: 'groups.lists', icon: 'list' },
     { id: 'paragraph', titleKey: 'groups.paragraph', icon: 'align-left' },
+    { id: 'style', titleKey: 'groups.style', icon: 'eraser' },
     { id: 'blocks', titleKey: 'groups.blocks', icon: 'box' },
     { id: 'templates', titleKey: 'groups.templates', icon: 'scissors' },
     { id: 'tables', titleKey: 'groups.tables', icon: 'table' },

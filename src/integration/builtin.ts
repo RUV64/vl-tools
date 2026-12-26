@@ -1,11 +1,14 @@
-import { copyFormatLabel, type CopyFormat } from '../clipboard';
+import { copyFormatLabel, toPlainText, type CopyFormat } from '../clipboard';
 import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
 import { INLINE_MARKS, isInlineActive } from '../format/inline';
 import {
     applyHeading,
     applyList,
+    indentLines,
     isHeadingActive,
     isListActive,
+    isQuoteActive,
+    toggleQuote,
     type HeadingLevel,
     type ListKind,
 } from '../format/lines';
@@ -109,6 +112,35 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
                 if (ctx.editor) plugin.transform(ctx.editor, (text) => applyList(text, item.kind), t(item.titleKey));
             },
         })),
+
+        // ── Абзац ───────────────────────────────────────────────────────────
+        {
+            id: 'indent', command: 'indent', titleKey: 'paragraph.indent',
+            group: 'paragraph', kind: 'command', icon: 'indent-increase', toolbar: true, requiresSelection: true,
+            run: (ctx) => {
+                if (ctx.editor) plugin.transform(ctx.editor, (text) => indentLines(text, 1), t('paragraph.indent'));
+            },
+        },
+        {
+            id: 'outdent', command: 'outdent', titleKey: 'paragraph.outdent',
+            group: 'paragraph', kind: 'command', icon: 'indent-decrease', toolbar: true, requiresSelection: true,
+            run: (ctx) => {
+                if (ctx.editor) plugin.transform(ctx.editor, (text) => indentLines(text, -1), t('paragraph.outdent'));
+            },
+        },
+        {
+            id: 'quote', command: 'quote', titleKey: 'paragraph.quote',
+            group: 'paragraph', kind: 'command', icon: 'quote', toolbar: true, requiresSelection: true,
+            isActive: (ctx) => isQuoteActive(ctx.selection),
+            run: (ctx) => { if (ctx.editor) plugin.transform(ctx.editor, toggleQuote, t('paragraph.quote')); },
+        },
+
+        // ── Стиль ───────────────────────────────────────────────────────────
+        {
+            id: 'clear-formatting', command: 'clear-formatting', titleKey: 'style.clear',
+            group: 'style', kind: 'command', icon: 'remove-formatting', toolbar: true, requiresSelection: true,
+            run: (ctx) => { if (ctx.editor) plugin.transform(ctx.editor, toPlainText, t('style.clear')); },
+        },
 
         {
             id: 'insert', command: 'insert', titleKey: 'commands.insert',

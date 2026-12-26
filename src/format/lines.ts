@@ -97,3 +97,50 @@ export function isListActive(text: string, kind: ListKind): boolean {
     const line = firstBodyLine(text);
     return line !== null && LIST_PREFIX[kind].test(line);
 }
+
+/** Отступ (4 пробела) на уровень. */
+const INDENT = '    ';
+
+/** Увеличивает (`delta > 0`) или уменьшает (`delta < 0`) отступ строк. */
+export function indentLines(text: string, delta: number): string {
+    return text
+        .split('\n')
+        .map((line) => {
+            if (line.trim().length === 0) return line;
+            if (delta > 0) return INDENT.repeat(delta) + line;
+            let out = line;
+            for (let step = 0; step < -delta; step += 1) {
+                if (out.startsWith('\t')) out = out.slice(1);
+                else if (out.startsWith(INDENT)) out = out.slice(INDENT.length);
+                else if (out.startsWith(' ')) out = out.replace(/^ {1,4}/, '');
+                else break;
+            }
+            return out;
+        })
+        .join('\n');
+}
+
+/** Префикс цитаты. */
+const QUOTE_RE = /^\s{0,3}>\s?/;
+
+/**
+ * Переключает цитату: если все непустые строки уже в цитате — снимает, иначе —
+ * добавляет `> `.
+ */
+export function toggleQuote(text: string): string {
+    const body = text.split('\n').filter((line) => line.trim().length > 0);
+    const already = body.length > 0 && body.every((line) => QUOTE_RE.test(line));
+    return text
+        .split('\n')
+        .map((line) => {
+            if (line.trim().length === 0) return line;
+            return already ? line.replace(QUOTE_RE, '') : `> ${line}`;
+        })
+        .join('\n');
+}
+
+/** Активна ли цитата (для подсветки кнопки). */
+export function isQuoteActive(text: string): boolean {
+    const line = firstBodyLine(text);
+    return line !== null && QUOTE_RE.test(line);
+}

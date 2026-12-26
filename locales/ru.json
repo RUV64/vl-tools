@@ -29,6 +29,7 @@
   "groups.headings": "Заголовки",
   "groups.lists": "Списки",
   "groups.paragraph": "Абзац",
+  "groups.style": "Стиль",
   "groups.blocks": "Блоки",
   "groups.templates": "Шаблоны",
   "groups.tables": "Таблицы",
@@ -58,6 +59,10 @@
   "lists.bullet": "Маркированный список",
   "lists.numbered": "Нумерованный список",
   "lists.checklist": "Чек-лист",
+  "paragraph.indent": "Увеличить отступ",
+  "paragraph.outdent": "Уменьшить отступ",
+  "paragraph.quote": "Цитата",
+  "style.clear": "Очистить форматирование",
 
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "обычный текст",
