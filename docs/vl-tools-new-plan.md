@@ -443,9 +443,11 @@ JS-строк).
    **регистр** (4), **заголовки** (`h1`–`h6`, `paragraph`), **списки**
    (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`, `outdent`,
    `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`, `code-block`,
-   `footnote`, `date`, `link`, `image`), **таблицы** (`table-align-*`) —
+   `footnote`, `date`, `link`, `image`, `math`), **таблицы** (`table-align-*`,
+   `table-insert/delete-row`, `table-insert/delete-column`, `table-sort`) —
    команды + кнопки панели (обработчики с `toolbar`), подсветка по `isActive`.
-   Тесты 120 → 161. Осталось: расширение (сортировка таблиц, прочие блоки).
+   Тесты 120 → 165. Осталось: расширение (прочие блоки, операции с таблицами по
+   позиции курсора).
 
 ---
 

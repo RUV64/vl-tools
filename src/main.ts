@@ -12,7 +12,7 @@ import { copyFormatLabel, CopyFormat, formatCopy } from './clipboard';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { toggleInline, type InlineMark } from './format/inline';
-import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable } from './format/table-edit';
+import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable, sortRows } from './format/table-edit';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
 import { resolveLocale, setLocale, t } from './i18n';
@@ -556,6 +556,11 @@ export default class VlToolsPlugin extends Plugin {
     /** Удаляет последний столбец таблицы у курсора. */
     tableDeleteColumn(editor: Editor): void {
         this.editTable(editor, (rows) => deleteLastColumn(rows));
+    }
+
+    /** Сортирует строки таблицы у курсора по первому столбцу (возрастание). */
+    tableSort(editor: Editor): void {
+        this.editTable(editor, (rows) => sortRows(rows, 0, 1));
     }
 
     /** Применяет трансформер к выделению. */

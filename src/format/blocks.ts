@@ -35,3 +35,8 @@ export function dateStamp(date: Date = new Date()): string {
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
 }
+
+/** Блок формулы (`$$`) с содержимым выделения. */
+export function mathBlock(selection: string): string {
+    return `$$\n${selection}\n$$`;
+}

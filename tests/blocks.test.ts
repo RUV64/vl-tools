@@ -8,6 +8,7 @@ import {
     horizontalRule,
     image,
     link,
+    mathBlock,
 } from '../src/format/blocks';
 
 test('horizontalRule', () => {
@@ -36,4 +37,9 @@ test('image: с подписью и плейсхолдером', () => {
 test('dateStamp: формат YYYY-MM-DD', () => {
     assert.equal(dateStamp(new Date(2026, 11, 27)), '2026-12-27');
     assert.equal(dateStamp(new Date(2026, 0, 5)), '2026-01-05');
+});
+
+test('mathBlock: блок формулы с содержимым', () => {
+    assert.equal(mathBlock('a^2'), '$$\na^2\n$$');
+    assert.equal(mathBlock(''), '$$\n\n$$');
 });

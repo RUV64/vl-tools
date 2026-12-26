@@ -76,6 +76,7 @@
   "blocks.date": "Date",
   "blocks.link": "Link",
   "blocks.image": "Image",
+  "blocks.math": "Formula",
   "tables.alignLeft": "Align left",
   "tables.alignCenter": "Align center",
   "tables.alignRight": "Align right",
@@ -83,6 +84,7 @@
   "tables.deleteRow": "Delete row",
   "tables.insertColumn": "Add column",
   "tables.deleteColumn": "Delete column",
+  "tables.sort": "Sort by first column",
 
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "plain text",

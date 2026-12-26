@@ -76,6 +76,7 @@
   "blocks.date": "Дата",
   "blocks.link": "Ссылка",
   "blocks.image": "Изображение",
+  "blocks.math": "Формула",
   "tables.alignLeft": "Выровнять по левому краю",
   "tables.alignCenter": "Выровнять по центру",
   "tables.alignRight": "Выровнять по правому краю",
@@ -83,6 +84,7 @@
   "tables.deleteRow": "Удалить строку",
   "tables.insertColumn": "Добавить столбец",
   "tables.deleteColumn": "Удалить столбец",
+  "tables.sort": "Сортировать по первому столбцу",
 
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "обычный текст",

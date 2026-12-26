@@ -1,5 +1,5 @@
 import { copyFormatLabel, toPlainText, type CopyFormat } from '../clipboard';
-import { codeBlock, dateStamp, footnote, horizontalRule, image, link } from '../format/blocks';
+import { codeBlock, dateStamp, footnote, horizontalRule, image, link, mathBlock } from '../format/blocks';
 import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
 import { INLINE_MARKS, isInlineActive } from '../format/inline';
 import {
@@ -182,6 +182,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             group: 'blocks', kind: 'command', icon: 'image', toolbar: true, requiresSelection: true,
             run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, image(ctx.editor.getSelection())); },
         },
+        {
+            id: 'math', command: 'math', titleKey: 'blocks.math',
+            group: 'blocks', kind: 'command', icon: 'sigma', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, mathBlock(ctx.editor.getSelection())); },
+        },
 
         // ── Таблицы: выравнивание ───────────────────────────────────────────
         ...TABLE_ALIGNS.map((item): VlHandler => ({
@@ -218,6 +223,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             id: 'table-delete-column', command: 'table-delete-column', titleKey: 'tables.deleteColumn',
             group: 'tables', kind: 'command', icon: 'circle-minus', toolbar: true,
             run: (ctx) => { if (ctx.editor) plugin.tableDeleteColumn(ctx.editor); },
+        },
+        {
+            id: 'table-sort', command: 'table-sort', titleKey: 'tables.sort',
+            group: 'tables', kind: 'command', icon: 'arrow-up-down', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableSort(ctx.editor); },
         },
 
         {

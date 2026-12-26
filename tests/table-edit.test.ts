@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable } from '../src/format/table-edit';
+import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable, sortRows } from '../src/format/table-edit';
 
 const ROWS = [['a', 'b'], ['---', '---'], ['1', '2']];
 
@@ -47,4 +47,21 @@ test('deleteLastColumn: удаляет последний столбец', () =>
 test('deleteLastColumn: единственный столбец не удаляет', () => {
     const single = [['a'], ['---']];
     assert.deepEqual(deleteLastColumn(single), single);
+});
+
+test('sortRows: сортирует данные по столбцу, заголовок/разделитель сверху', () => {
+    const rows = [['имя', 'n'], ['---', '---'], ['в', '2'], ['а', '10'], ['б', '1']];
+    const sorted = sortRows(rows, 0, 1);
+    assert.deepEqual(sorted.map((row) => row[0]), ['имя', '---', 'а', 'б', 'в']);
+});
+
+test('sortRows: числовая колонка — численно', () => {
+    const rows = [['n'], ['---'], ['10'], ['2'], ['1']];
+    const sorted = sortRows(rows, 0, 1);
+    assert.deepEqual(sorted.map((row) => row[0]), ['n', '---', '1', '2', '10']);
+});
+
+test('sortRows: одна строка данных — без изменений', () => {
+    const rows = [['a'], ['---'], ['1']];
+    assert.deepEqual(sortRows(rows, 0, 1), rows);
 });

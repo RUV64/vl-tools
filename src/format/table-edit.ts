@@ -50,3 +50,30 @@ export function deleteLastColumn(rows: string[][]): string[][] {
     if ((out[0]?.length ?? 0) <= 1) return rows;
     return out.map((row) => row.slice(0, -1));
 }
+
+/** Число из ячейки (для числовой сортировки) или `null`. */
+function cellNumber(value: string): number | null {
+    const trimmed = value.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed.replace(/\s/g, '').replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Сортирует строки данных по столбцу `column` (заголовок и разделитель остаются
+ * сверху). Числа сравниваются численно, остальное — по алфавиту.
+ */
+export function sortRows(rows: string[][], column: number, direction: 1 | -1 = 1): string[][] {
+    if (rows.length <= 2) return rows;
+    const head = rows.slice(0, 2);
+    const body = rows.slice(2).map((row) => [...row]);
+    body.sort((a, b) => {
+        const av = a[column] ?? '';
+        const bv = b[column] ?? '';
+        const an = cellNumber(av);
+        const bn = cellNumber(bv);
+        const cmp = an !== null && bn !== null ? an - bn : av.localeCompare(bv, 'ru');
+        return cmp * direction;
+    });
+    return [...head, ...body];
+}

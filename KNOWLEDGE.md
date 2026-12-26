@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 161
+- **Тесты ядра:** 165
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 161 тестов
+pnpm test            # node --test — 165 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -63,9 +63,9 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `format/inline.ts` | инлайновые маркеры: `INLINE_MARKS`, `isInlineActive`, `toggleInline` |
 | `format/case.ts` | регистр: `toUpperCase`, `toLowerCase`, `toTitleCase`, `toSentenceCase` |
 | `format/lines.ts` | строки выделения: `applyHeading`/`isHeadingActive`, `applyList`/`isListActive`, `indentLines`, `toggleQuote`/`isQuoteActive` |
-| `format/blocks.ts` | вставки: `horizontalRule`, `codeBlock`, `footnote`, `link`, `image`, `dateStamp` |
+| `format/blocks.ts` | вставки: `horizontalRule`, `codeBlock`, `footnote`, `link`, `image`, `dateStamp`, `mathBlock` |
 | `format/table-align.ts` | `alignTable` (выравнивание столбцов) |
-| `format/table-edit.ts` | `rebuildTable`, `insertRow`, `deleteRow`, `appendColumn`, `deleteLastColumn` |
+| `format/table-edit.ts` | `rebuildTable`, `insertRow`, `deleteRow`, `appendColumn`, `deleteLastColumn`, `sortRows` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
 | `vl-api.ts` | VL-контракт: `VlApi`/`VlHandlersProvider`, `parseProvider`, `providerToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
@@ -126,9 +126,9 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 `title-case`, `sentence-case`), **заголовки** (`h1`–`h6`, `paragraph`) и
 **списки** (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`,
 `outdent`, `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`,
-`code-block`, `footnote`, `date`, `link`, `image`) и **таблицы**
+`code-block`, `footnote`, `date`, `link`, `image`, `math`) и **таблицы**
 (`table-align-left/center/right`, `table-insert-row`, `table-delete-row`,
-`table-insert-column`, `table-delete-column`).
+`table-insert-column`, `table-delete-column`, `table-sort`).
 
 Плюс контекстное меню редактора: умные действия, палитра, типографская чистка.
 
@@ -233,11 +233,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-27 | **Фаза 6:** абзац (`indent`, `outdent`, `quote`) и стиль (`clear-formatting`); группы «Абзац»/«Стиль». Написаны `docs/vlt-recommends.md` в sibling-репозиториях (`vlm`, `rutyp`, `vl-spell`, `vaultline`, `vl-collab`). Тесты 136 → 139. |
 | 2026-12-27 | **Фаза 6:** блоки (`hr`, `code-block`, `footnote`, `date`, `link`, `image`) + выравнивание таблиц (`table-align-*`). **Фаза 3 (хвосты):** вкладки (`toolbar/tabs.ts`), видимость отдельных команд (`hiddenActions`). Тесты 139 → 149. |
 | 2026-12-27 | **Фаза 6:** операции с таблицами (`table-insert-row`, `table-delete-row`, `table-insert-column`, `table-delete-column`). **Фаза 3:** наборы иконок (`toolbar/icon-sets.ts` + `toolbar/icons.ts`, набор «geometric» с кастомными SVG). Тесты 149 → 161. |
+| 2026-12-27 | **Фаза 6:** сортировка таблиц (`table-sort`, `sortRows`) и блок формулы (`math`, `mathBlock`). Тесты 161 → 165. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 161.
+  (`gh`). Версия 2.0.0; тесты 165.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).
