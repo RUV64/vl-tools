@@ -40,3 +40,17 @@ export function dateStamp(date: Date = new Date()): string {
 export function mathBlock(selection: string): string {
     return `$$\n${selection}\n$$`;
 }
+
+/** Текущее время `HH:MM`. */
+export function timeStamp(date: Date = new Date()): string {
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes}`;
+}
+
+/** Пустая Markdown-таблица: пустой заголовок + строка-разделитель + `rows` строк. */
+export function emptyTable(columns = 2, rows = 2): string {
+    const emptyRow = `| ${Array.from({ length: columns }, () => '').join(' | ')} |`;
+    const separator = `| ${Array.from({ length: columns }, () => '---').join(' | ')} |`;
+    return [emptyRow, separator, ...Array.from({ length: rows }, () => emptyRow)].join('\n');
+}

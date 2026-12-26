@@ -42,6 +42,8 @@ export interface VlToolsSettings {
     hiddenToolbarGroups: string[];
     /** Скрытые отдельные команды панели (id действий). */
     hiddenActions: string[];
+    /** Порядок отдельных команд панели (id действий). */
+    actionOrder: string[];
     /** Формат вставки спецсимволов. */
     symbolFormat: 'unicode' | 'html';
     /** Свои символы (расширение каталога). */
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     iconSet: 'default',
     hiddenToolbarGroups: [],
     hiddenActions: [],
+    actionOrder: [],
     symbolFormat: 'unicode',
     customSymbols: [],
     language: 'auto',
@@ -259,23 +262,56 @@ export class VlToolsSettingTab extends PluginSettingTab {
 
         items.push(this.heading(t('settings.panel.commands.heading')));
         items.push({ name: t('settings.panel.commands.desc'), render: () => { /* описание */ } });
-        for (const handler of this.plugin.registry.list()) {
-            if (!handler.toolbar) continue;
-            const actionId = `handler:${handler.id}`;
+        const toolbarHandlers = this.plugin.registry.list().filter((handler) => handler.toolbar);
+        const byActionId = new Map(toolbarHandlers.map((handler) => [`handler:${handler.id}`, handler]));
+        const defaultIds = [...byActionId.keys()];
+        const explicitIds = this.plugin.settings.actionOrder.filter((id) => byActionId.has(id));
+        const ids = [...explicitIds, ...defaultIds.filter((id) => !explicitIds.includes(id))];
+        ids.forEach((actionId, index) => {
+            const handler = byActionId.get(actionId);
+            if (!handler) return;
             items.push({
                 id: `command-${handler.id}`,
                 name: t(handler.titleKey, handler.titleParams),
                 render: (setting) => {
-                    setting.addToggle((toggle) =>
-                        toggle
-                            .setValue(!this.plugin.settings.hiddenActions.includes(actionId))
-                            .setTooltip(t('settings.panel.command.visible'))
-                            .onChange((value) => void this.toggleActionVisibility(actionId, value)),
-                    );
+                    setting
+                        .addExtraButton((button) =>
+                            button
+                                .setIcon('chevron-up')
+                                .setTooltip(t('settings.panel.moveUp'))
+                                .setDisabled(index === 0)
+                                .onClick(() => void this.moveAction(actionId, -1, ids)),
+                        )
+                        .addExtraButton((button) =>
+                            button
+                                .setIcon('chevron-down')
+                                .setTooltip(t('settings.panel.moveDown'))
+                                .setDisabled(index === ids.length - 1)
+                                .onClick(() => void this.moveAction(actionId, 1, ids)),
+                        )
+                        .addToggle((toggle) =>
+                            toggle
+                                .setValue(!this.plugin.settings.hiddenActions.includes(actionId))
+                                .setTooltip(t('settings.panel.command.visible'))
+                                .onChange((value) => void this.toggleActionVisibility(actionId, value)),
+                        );
                 },
             });
-        }
+        });
         return items;
+    }
+
+    /** Переставляет отдельную команду панели. */
+    private async moveAction(id: string, delta: number, ids: string[]): Promise<void> {
+        const from = ids.indexOf(id);
+        const to = from + delta;
+        if (from < 0 || to < 0 || to >= ids.length) return;
+        const order = [...ids];
+        [order[from], order[to]] = [order[to], order[from]];
+        this.plugin.settings.actionOrder = order;
+        await this.plugin.saveSettings();
+        this.plugin.refreshToolbars();
+        this.update();
     }
 
     /** Показывает/скрывает отдельную команду панели. */

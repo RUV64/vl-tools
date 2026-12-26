@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable, sortRows } from '../src/format/table-edit';
+import { appendColumn, deleteColumn, deleteLastColumn, deleteRow, insertColumn, insertRow, insertRowAbove, rebuildTable, sortRows } from '../src/format/table-edit';
 
 const ROWS = [['a', 'b'], ['---', '---'], ['1', '2']];
 
@@ -31,6 +31,28 @@ test('deleteRow: удаляет строку данных', () => {
 test('deleteRow: заголовок/разделитель не трогает', () => {
     assert.deepEqual(deleteRow(ROWS, 0), ROWS);
     assert.deepEqual(deleteRow(ROWS, 1), ROWS);
+});
+
+test('insertRowAbove: вставляет перед строкой данных', () => {
+    assert.equal(
+        rebuildTable(insertRowAbove(ROWS, 2)),
+        '| a | b |\n| --- | --- |\n|  |  |\n| 1 | 2 |',
+    );
+});
+
+test('insertColumn: на заданную позицию', () => {
+    assert.equal(
+        rebuildTable(insertColumn(ROWS, 0)),
+        '|  | a | b |\n| --- | --- | --- |\n|  | 1 | 2 |',
+    );
+    assert.equal(
+        rebuildTable(insertColumn(ROWS, 1)),
+        '| a |  | b |\n| --- | --- | --- |\n| 1 |  | 2 |',
+    );
+});
+
+test('deleteColumn: по индексу', () => {
+    assert.equal(rebuildTable(deleteColumn(ROWS, 0)), '| b |\n| --- |\n| 2 |');
 });
 
 test('appendColumn: добавляет пустой столбец справа', () => {

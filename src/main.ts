@@ -12,7 +12,7 @@ import { copyFormatLabel, CopyFormat, formatCopy } from './clipboard';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { toggleInline, type InlineMark } from './format/inline';
-import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable, sortRows } from './format/table-edit';
+import { deleteColumn, deleteRow, insertColumn, insertRow, insertRowAbove, rebuildTable, sortRows } from './format/table-edit';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
 import { resolveLocale, setLocale, t } from './i18n';
@@ -127,6 +127,7 @@ export default class VlToolsPlugin extends Plugin {
         this.settings.customSymbols = parseCustomSymbols(data?.customSymbols);
         this.settings.hiddenToolbarGroups = parseStringList(data?.hiddenToolbarGroups);
         this.settings.hiddenActions = parseStringList(data?.hiddenActions);
+        this.settings.actionOrder = parseStringList(data?.actionOrder);
         const position = data?.floatingPosition as { x?: unknown; y?: unknown } | undefined;
         this.settings.floatingPosition =
             position && Number.isFinite(Number(position.x)) && Number.isFinite(Number(position.y))
@@ -267,6 +268,7 @@ export default class VlToolsPlugin extends Plugin {
             groupOrder: this.getToolbarCategories(),
             hiddenGroups: this.settings.hiddenToolbarGroups,
             hiddenActions: this.settings.hiddenActions,
+            actionOrder: this.settings.actionOrder,
             favorites: this.settings.favorites,
             onlyFavorites: this.settings.toolbarOnlyFavorites,
             recent: this.settings.recent,
@@ -511,51 +513,66 @@ export default class VlToolsPlugin extends Plugin {
         new Notice(t('notice.rows', { count: cells.length }));
     }
 
-    /** Блок таблицы вокруг курсора: строка начала, строки и индекс строки. */
-    private tableBlock(editor: Editor): { startLine: number; lines: string[]; rowIndex: number } | null {
-        const cursorLine = editor.getCursor().line;
+    /** Блок таблицы вокруг курсора: начало, строки, индексы строки и столбца. */
+    private tableBlock(editor: Editor): { startLine: number; lines: string[]; rowIndex: number; columnIndex: number } | null {
+        const cursor = editor.getCursor();
         const lines = editor.getValue().split('\n');
-        if (!lines[cursorLine]?.includes('|')) return null;
-        let start = cursorLine;
+        const line = lines[cursor.line];
+        if (!line?.includes('|')) return null;
+        let start = cursor.line;
         while (start > 0 && lines[start - 1].includes('|') && lines[start - 1].trim().length > 0) start -= 1;
-        let end = cursorLine;
+        let end = cursor.line;
         while (end < lines.length - 1 && lines[end + 1].includes('|') && lines[end + 1].trim().length > 0) end += 1;
         const block = lines.slice(start, end + 1);
         if (block.length < 2) return null;
-        return { startLine: start, lines: block, rowIndex: cursorLine - start };
+        const bars = (line.slice(0, cursor.ch).match(/\|/g) ?? []).length;
+        return { startLine: start, lines: block, rowIndex: cursor.line - start, columnIndex: Math.max(0, bars - 1) };
     }
 
     /** Применяет операцию к таблице у курсора. */
-    private editTable(editor: Editor, op: (rows: string[][], rowIndex: number) => string[][]): void {
+    private editTable(
+        editor: Editor,
+        op: (rows: string[][], rowIndex: number, columnIndex: number) => string[][],
+    ): void {
         const info = this.tableBlock(editor);
         if (!info) {
             new Notice(t('notice.selectTable'));
             return;
         }
         const rows = parseTable(info.lines.join('\n'));
-        const text = rebuildTable(op(rows, info.rowIndex));
+        const text = rebuildTable(op(rows, info.rowIndex, info.columnIndex));
         const last = info.startLine + info.lines.length - 1;
         editor.replaceRange(text, { line: info.startLine, ch: 0 }, { line: last, ch: editor.getLine(last).length });
     }
 
-    /** Вставляет пустую строку в таблице у курсора. */
+    /** Вставляет пустую строку ниже текущей. */
     tableInsertRow(editor: Editor): void {
-        this.editTable(editor, (rows, index) => insertRow(rows, index));
+        this.editTable(editor, (rows, rowIndex) => insertRow(rows, rowIndex));
+    }
+
+    /** Вставляет пустую строку выше текущей. */
+    tableInsertRowAbove(editor: Editor): void {
+        this.editTable(editor, (rows, rowIndex) => insertRowAbove(rows, rowIndex));
     }
 
     /** Удаляет строку данных таблицы у курсора. */
     tableDeleteRow(editor: Editor): void {
-        this.editTable(editor, (rows, index) => deleteRow(rows, index));
+        this.editTable(editor, (rows, rowIndex) => deleteRow(rows, rowIndex));
     }
 
-    /** Добавляет столбец справа в таблице у курсора. */
+    /** Добавляет столбец справа от текущего. */
     tableInsertColumn(editor: Editor): void {
-        this.editTable(editor, (rows) => appendColumn(rows));
+        this.editTable(editor, (rows, _rowIndex, columnIndex) => insertColumn(rows, columnIndex + 1));
     }
 
-    /** Удаляет последний столбец таблицы у курсора. */
+    /** Добавляет столбец слева от текущего. */
+    tableInsertColumnLeft(editor: Editor): void {
+        this.editTable(editor, (rows, _rowIndex, columnIndex) => insertColumn(rows, columnIndex));
+    }
+
+    /** Удаляет текущий столбец таблицы. */
     tableDeleteColumn(editor: Editor): void {
-        this.editTable(editor, (rows) => deleteLastColumn(rows));
+        this.editTable(editor, (rows, _rowIndex, columnIndex) => deleteColumn(rows, columnIndex));
     }
 
     /** Сортирует строки таблицы у курсора по первому столбцу (возрастание). */

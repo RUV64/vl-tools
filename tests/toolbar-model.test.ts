@@ -12,6 +12,7 @@ const BASE_OPTIONS = {
     groupOrder: [],
     hiddenGroups: [],
     hiddenActions: [],
+    actionOrder: [],
     favorites: [],
     onlyFavorites: false,
     recent: [],
@@ -35,6 +36,12 @@ test('organizeActions: скрывает отдельные действия по
     const actions = [action('a', 'A'), action('b', 'A')];
     const visible = organizeActions(actions, { ...BASE_OPTIONS, hiddenActions: ['b'] });
     assert.deepEqual(visible.map((a) => a.id), ['a']);
+});
+
+test('organizeActions: порядок отдельных действий внутри группы', () => {
+    const actions = [action('a', 'A'), action('b', 'A'), action('c', 'A')];
+    const sorted = organizeActions(actions, { ...BASE_OPTIONS, actionOrder: ['c', 'a'] });
+    assert.deepEqual(sorted.map((a) => a.id), ['c', 'a', 'b']);
 });
 
 test('filterByTab: оставляет действия вкладки', () => {

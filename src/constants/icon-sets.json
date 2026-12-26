@@ -33,6 +33,19 @@
                 "superscript": "vlt-sup",
                 "subscript": "vlt-sub"
             }
+        },
+        {
+            "id": "colored",
+            "nameKey": "iconSet.colored",
+            "icons": {
+                "bold": "vltc-bold",
+                "italic": "vltc-italic",
+                "strikethrough": "vltc-strike",
+                "highlighter": "vltc-highlight",
+                "code": "vltc-code",
+                "superscript": "vltc-sup",
+                "subscript": "vltc-sub"
+            }
         }
     ]
 }

@@ -426,9 +426,9 @@ JS-строк).
    **вкладки** (`toolbar/tabs.ts`), **порядок и видимость групп**, **видимость
    отдельных команд** (`hiddenActions`), **режим отображения** кнопок,
    **наборы иконок** (`toolbar/icon-sets.ts` + `toolbar/icons.ts`: по умолчанию,
-   компактный, геометрический SVG), подсветка через `action.active`.
-   Тесты 106 → 161. Осталось: перетаскивание/сортировка отдельных команд,
-   цветные наборы иконок.
+   компактный, геометрический и цветной SVG), **порядок отдельных команд**
+   (`actionOrder`, стрелки), подсветка через `action.active`.
+   Тесты 106 → 171. Осталось: drag-and-drop команд.
 4. **Внешние плагины:** тулбары плагинов + VL-контракт (§9).
    ◑ **Частично** (2026‑12‑26): runtime-API `vlApi.registerHandlers` (дескриптор
    `{groups, handlers}`, semver-совместимость по мажору), кнопки панели из
@@ -443,11 +443,11 @@ JS-строк).
    **регистр** (4), **заголовки** (`h1`–`h6`, `paragraph`), **списки**
    (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`, `outdent`,
    `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`, `code-block`,
-   `footnote`, `date`, `link`, `image`, `math`), **таблицы** (`table-align-*`,
-   `table-insert/delete-row`, `table-insert/delete-column`, `table-sort`) —
+   `footnote`, `date`, `time`, `table`, `link`, `image`, `math`), **таблицы**
+   (`table-align-*`, `table-insert-row`/`-row-above`, `table-delete-row`,
+   `table-insert-column`/`-column-left`, `table-delete-column`, `table-sort`) —
    команды + кнопки панели (обработчики с `toolbar`), подсветка по `isActive`.
-   Тесты 120 → 165. Осталось: расширение (прочие блоки, операции с таблицами по
-   позиции курсора).
+   Тесты 120 → 171. Осталось: расширение (прочие блоки, drag-and-drop команд).
 
 ---
 

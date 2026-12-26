@@ -1,5 +1,5 @@
 import { copyFormatLabel, toPlainText, type CopyFormat } from '../clipboard';
-import { codeBlock, dateStamp, footnote, horizontalRule, image, link, mathBlock } from '../format/blocks';
+import { codeBlock, dateStamp, emptyTable, footnote, horizontalRule, image, link, mathBlock, timeStamp } from '../format/blocks';
 import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
 import { INLINE_MARKS, isInlineActive } from '../format/inline';
 import {
@@ -173,6 +173,16 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, dateStamp()); },
         },
         {
+            id: 'time', command: 'time', titleKey: 'blocks.time',
+            group: 'blocks', kind: 'command', icon: 'clock', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, timeStamp()); },
+        },
+        {
+            id: 'table', command: 'table', titleKey: 'blocks.table',
+            group: 'blocks', kind: 'command', icon: 'table', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, emptyTable()); },
+        },
+        {
             id: 'link', command: 'link', titleKey: 'blocks.link',
             group: 'blocks', kind: 'command', icon: 'link', toolbar: true, requiresSelection: true,
             run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, link(ctx.editor.getSelection())); },
@@ -210,6 +220,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             run: (ctx) => { if (ctx.editor) plugin.tableInsertRow(ctx.editor); },
         },
         {
+            id: 'table-insert-row-above', command: 'table-insert-row-above', titleKey: 'tables.insertRowAbove',
+            group: 'tables', kind: 'command', icon: 'plus', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableInsertRowAbove(ctx.editor); },
+        },
+        {
             id: 'table-delete-row', command: 'table-delete-row', titleKey: 'tables.deleteRow',
             group: 'tables', kind: 'command', icon: 'minus', toolbar: true,
             run: (ctx) => { if (ctx.editor) plugin.tableDeleteRow(ctx.editor); },
@@ -218,6 +233,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             id: 'table-insert-column', command: 'table-insert-column', titleKey: 'tables.insertColumn',
             group: 'tables', kind: 'command', icon: 'plus-circle', toolbar: true,
             run: (ctx) => { if (ctx.editor) plugin.tableInsertColumn(ctx.editor); },
+        },
+        {
+            id: 'table-insert-column-left', command: 'table-insert-column-left', titleKey: 'tables.insertColumnLeft',
+            group: 'tables', kind: 'command', icon: 'plus-circle', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableInsertColumnLeft(ctx.editor); },
         },
         {
             id: 'table-delete-column', command: 'table-delete-column', titleKey: 'tables.deleteColumn',

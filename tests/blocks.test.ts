@@ -4,11 +4,13 @@ import test from 'node:test';
 import {
     codeBlock,
     dateStamp,
+    emptyTable,
     footnote,
     horizontalRule,
     image,
     link,
     mathBlock,
+    timeStamp,
 } from '../src/format/blocks';
 
 test('horizontalRule', () => {
@@ -42,4 +44,14 @@ test('dateStamp: формат YYYY-MM-DD', () => {
 test('mathBlock: блок формулы с содержимым', () => {
     assert.equal(mathBlock('a^2'), '$$\na^2\n$$');
     assert.equal(mathBlock(''), '$$\n\n$$');
+});
+
+test('timeStamp: формат HH:MM', () => {
+    assert.equal(timeStamp(new Date(2026, 0, 1, 9, 5)), '09:05');
+    assert.equal(timeStamp(new Date(2026, 0, 1, 23, 59)), '23:59');
+});
+
+test('emptyTable: пустая таблица заданного размера', () => {
+    assert.equal(emptyTable(2, 2), '|  |  |\n| --- | --- |\n|  |  |\n|  |  |');
+    assert.equal(emptyTable(1, 0), '|  |\n| --- |');
 });

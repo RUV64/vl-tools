@@ -15,6 +15,8 @@ export interface ToolbarOrganizeOptions {
     hiddenGroups: string[];
     /** Скрытые отдельные действия (по id). */
     hiddenActions: string[];
+    /** Порядок отдельных действий (по id) внутри группы. */
+    actionOrder: string[];
     /** Избранные действия (для режима «только избранное»). */
     favorites: string[];
     /** Показывать только избранное. */
@@ -44,7 +46,17 @@ export function organizeActions(actions: ToolbarAction[], options: ToolbarOrgani
     }
 
     const order = options.groupOrder;
-    const sorted = [...visible].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+    const actionIndex = new Map(options.actionOrder.map((id, index) => [id, index]));
+    const sorted = [...visible].sort((a, b) => {
+        const byGroup = order.indexOf(a.category) - order.indexOf(b.category);
+        if (byGroup !== 0) return byGroup;
+        const ai = actionIndex.get(a.id);
+        const bi = actionIndex.get(b.id);
+        if (ai === undefined && bi === undefined) return 0;
+        if (ai === undefined) return 1;
+        if (bi === undefined) return -1;
+        return ai - bi;
+    });
 
     if (!options.showRecent) return sorted;
 
