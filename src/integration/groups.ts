@@ -12,6 +12,7 @@ export interface GroupDefinition {
  * переупорядочивать их в настройках (Фаза 3).
  */
 export const GROUPS: GroupDefinition[] = [
+    { id: 'format', titleKey: 'groups.format', icon: 'type' },
     { id: 'symbols', titleKey: 'groups.symbols', icon: 'keyboard' },
     { id: 'clipboard', titleKey: 'groups.clipboard', icon: 'clipboard' },
     { id: 'case', titleKey: 'groups.case', icon: 'case-sensitive' },
@@ -23,3 +24,8 @@ export const GROUPS: GroupDefinition[] = [
     { id: 'view', titleKey: 'groups.view', icon: 'layout' },
     { id: 'config', titleKey: 'groups.config', icon: 'settings' },
 ];
+
+/** i18n-ключ названия группы (или `undefined`). */
+export function groupTitleKey(id: GroupId): string | undefined {
+    return GROUPS.find((group) => group.id === id)?.titleKey;
+}

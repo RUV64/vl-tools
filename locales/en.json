@@ -34,6 +34,18 @@
   "groups.view": "View",
   "groups.config": "Settings",
 
+  "format.bold": "Bold",
+  "format.italic": "Italic",
+  "format.strike": "Strikethrough",
+  "format.highlight": "Highlight",
+  "format.code": "Inline code",
+  "format.superscript": "Superscript",
+  "format.subscript": "Subscript",
+  "case.upper": "UPPERCASE",
+  "case.lower": "lowercase",
+  "case.title": "Title Case",
+  "case.sentence": "Sentence case",
+
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "plain text",
   "copyFormats.html": "HTML",

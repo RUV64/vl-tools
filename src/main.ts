@@ -11,11 +11,14 @@ import {
 import { copyFormatLabel, CopyFormat, formatCopy } from './clipboard';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
+import { toggleInline, type InlineMark } from './format/inline';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
 import { resolveLocale, setLocale, t } from './i18n';
 import { createBuiltinHandlers } from './integration/builtin';
 import { registerHandlerCommands } from './integration/commands';
+import { createContext } from './integration/context';
+import { groupTitleKey } from './integration/groups';
 import { HandlerRegistry } from './integration/registry';
 import { InsertPaletteModal } from './modal';
 import { typographer } from './normalize';
@@ -219,6 +222,22 @@ export default class VlToolsPlugin extends Plugin {
             }
         }
 
+        // Обработчики с флагом `toolbar` — кнопки панели (формат, регистр…).
+        const context = createContext(this.app, this.activeEditor());
+        for (const handler of this.registry.list()) {
+            if (!handler.toolbar) continue;
+            const titleKey = groupTitleKey(handler.group);
+            actions.push({
+                id: `handler:${handler.id}`,
+                category: titleKey ? t(titleKey) : handler.group,
+                label: t(handler.titleKey, handler.titleParams),
+                hint: handler.descKey ? t(handler.descKey) : undefined,
+                icon: handler.icon ?? 'dot',
+                active: handler.isActive?.(context) ?? false,
+                run: () => void handler.run?.(createContext(this.app, this.activeEditor())),
+            });
+        }
+
         return organizeActions(actions, {
             groupOrder: this.getToolbarCategories(),
             hiddenGroups: this.settings.hiddenToolbarGroups,
@@ -249,6 +268,11 @@ export default class VlToolsPlugin extends Plugin {
         for (const { pluginId, descriptor } of this.externalHandlers.list()) {
             for (const item of externalToolbarItems(pluginId, descriptor)) present.add(item.category);
         }
+        for (const handler of this.registry.list()) {
+            if (!handler.toolbar) continue;
+            const titleKey = groupTitleKey(handler.group);
+            present.add(titleKey ? t(titleKey) : handler.group);
+        }
         const order = this.settings.categoryOrder.filter((category) => present.has(category));
         const rest = [...present].filter((category) => !order.includes(category));
         return [...order, ...rest];
@@ -270,9 +294,14 @@ export default class VlToolsPlugin extends Plugin {
         this.rememberRecent(`command:${id}`);
     }
 
+    /** Активный редактор заметки (или `null`). */
+    activeEditor(): Editor | null {
+        return this.app.workspace.getActiveViewOfType(MarkdownView)?.editor ?? null;
+    }
+
     /** Вставляет элемент в активный редактор (используется панелью). */
     insertIntoActiveEditor(item: Insertable): void {
-        const editor = this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
+        const editor = this.activeEditor();
         if (!editor) {
             new Notice(t('notice.editorRequired'));
             return;
@@ -470,6 +499,21 @@ export default class VlToolsPlugin extends Plugin {
         }
         editor.replaceSelection(out);
         new Notice(t('notice.applied', { label }));
+    }
+
+    /**
+     * Переключает инлайновое форматирование: оборачивает выделение маркером
+     * (или снимает его) либо вставляет пустую пару и ставит курсор внутрь.
+     */
+    toggleInlineMark(editor: Editor, mark: InlineMark): void {
+        const selection = editor.getSelection();
+        if (!selection) {
+            editor.replaceSelection(`${mark.open}${mark.close}`);
+            const cursor = editor.getCursor('to');
+            editor.setCursor(editor.offsetToPos(editor.posToOffset(cursor) - mark.close.length));
+            return;
+        }
+        editor.replaceSelection(toggleInline(selection, mark));
     }
 
     /** Кладёт выделение в буфер обмена в выбранной форме. */

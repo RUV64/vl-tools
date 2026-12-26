@@ -49,6 +49,8 @@ export interface VlHandler {
     available?(ctx: EditorContext): boolean;
     /** Активно ли форматирование (для подсветки кнопки в тулбаре). */
     isActive?(ctx: EditorContext): boolean;
+    /** Показывать кнопку в панели/плавающем тулбаре. */
+    toolbar?: boolean;
     /** Выполнить. Для `kind: 'menu'` не используется — работают подкоманды. */
     run?(ctx: EditorContext): void | Promise<void>;
 }

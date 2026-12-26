@@ -1,4 +1,6 @@
 import { copyFormatLabel, type CopyFormat } from '../clipboard';
+import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
+import { INLINE_MARKS, isInlineActive } from '../format/inline';
 import { t } from '../i18n';
 import type VlToolsPlugin from '../main';
 import { typographer } from '../normalize';
@@ -9,6 +11,14 @@ import type { VlHandler } from './handler';
 /** Формы копирования (подкоманды обработчика `copy`). */
 const COPY_FORMATS: CopyFormat[] = ['markdown', 'plain', 'html', 'inline-code'];
 
+/** Преобразования регистра выделения. */
+const CASE_ACTIONS = [
+    { id: 'uppercase', titleKey: 'case.upper', icon: 'case-upper', fn: toUpperCase },
+    { id: 'lowercase', titleKey: 'case.lower', icon: 'case-lower', fn: toLowerCase },
+    { id: 'title-case', titleKey: 'case.title', icon: 'case-sensitive', fn: toTitleCase },
+    { id: 'sentence-case', titleKey: 'case.sentence', icon: 'case-sensitive', fn: toSentenceCase },
+];
+
 /**
  * Встроенные обработчики `vl-tools`: обёртки над методами плагина. Логика
  * остаётся в плагине, а описания (команда, группа, иконка, доступность) —
@@ -16,6 +26,32 @@ const COPY_FORMATS: CopyFormat[] = ['markdown', 'plain', 'html', 'inline-code'];
  */
 export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
     const handlers: VlHandler[] = [
+        // ── Формат текста (инлайновые маркеры) ──────────────────────────────
+        ...INLINE_MARKS.map((mark): VlHandler => ({
+            id: mark.id,
+            command: mark.id,
+            titleKey: mark.titleKey,
+            group: 'format',
+            kind: 'command',
+            icon: mark.icon,
+            toolbar: true,
+            isActive: (ctx) => isInlineActive(ctx.selection, mark),
+            run: (ctx) => { if (ctx.editor) plugin.toggleInlineMark(ctx.editor, mark); },
+        })),
+
+        // ── Регистр ─────────────────────────────────────────────────────────
+        ...CASE_ACTIONS.map((item): VlHandler => ({
+            id: item.id,
+            command: item.id,
+            titleKey: item.titleKey,
+            group: 'case',
+            kind: 'command',
+            icon: item.icon,
+            toolbar: true,
+            requiresSelection: true,
+            run: (ctx) => { if (ctx.editor) plugin.transform(ctx.editor, item.fn, t(item.titleKey)); },
+        })),
+
         {
             id: 'insert', command: 'insert', titleKey: 'commands.insert',
             group: 'symbols', kind: 'command', icon: 'plus',

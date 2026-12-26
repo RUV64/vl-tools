@@ -34,6 +34,18 @@
   "groups.view": "Вид",
   "groups.config": "Настройки",
 
+  "format.bold": "Полужирный",
+  "format.italic": "Курсив",
+  "format.strike": "Зачёркнутый",
+  "format.highlight": "Выделение",
+  "format.code": "Инлайн-код",
+  "format.superscript": "Надстрочный",
+  "format.subscript": "Подстрочный",
+  "case.upper": "ВЕРХНИЙ РЕГИСТР",
+  "case.lower": "нижний регистр",
+  "case.title": "Заголовок",
+  "case.sentence": "Предложение",
+
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "обычный текст",
   "copyFormats.html": "HTML",

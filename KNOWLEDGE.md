@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 120
+- **Тесты ядра:** 127
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 120 тестов
+pnpm test            # node --test — 127 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -60,6 +60,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `normalize.ts` | типографика |
 | `snippets.ts` | `Snippet`, `parseSnippets`, `snippetToInsertable` |
 | `catalog.ts` | каталог **символов** (+ свои): `Insertable`, `allInsertables`, `filterInsertables`, `filterByCategory`, `applyInsertable`, `previewText` |
+| `format/inline.ts` | инлайновые маркеры: `INLINE_MARKS`, `isInlineActive`, `toggleInline` |
+| `format/case.ts` | регистр: `toUpperCase`, `toLowerCase`, `toTitleCase`, `toSentenceCase` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
 | `vl-api.ts` | VL-контракт: `VlApi`/`VlApiDescriptor`, `parseDescriptor`, `externalToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
@@ -84,7 +86,7 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 |---|---|
 | `handler.ts` | контракт `VlHandler`/`VlSubcommand` + `EditorContext` |
 | `context.ts` | `EditorContext` (редактор, выделение, файл), `createContext` |
-| `groups.ts` | группы обработчиков (`GROUPS`: symbols, clipboard, case, paragraph, blocks, templates, tables, review, view, config) |
+| `groups.ts` | группы обработчиков (`GROUPS`: format, symbols, clipboard, case, paragraph, blocks, templates, tables, review, view, config) |
 | `registry.ts` | `HandlerRegistry`: `register/get/list/byGroup` |
 | `commands.ts` | `registerHandlerCommands` — обработчики → команды Obsidian |
 | `builtin.ts` | `createBuiltinHandlers(plugin)` — встроенные обработчики |
@@ -92,7 +94,9 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 Команды `vl-tools:<command>` (и подкоманды `vl-tools:<command>-<sub>`, напр.
 `copy-markdown`) собираются реестром из обработчиков. Логика остаётся в
 методах плагина, а описания (команда, группа, иконка, доступность) — в
-`builtin.ts`.
+`builtin.ts`. Обработчики с флагом **`toolbar: true`** попадают кнопками в
+панель/плавающий тулбар (группа — заголовок из `groups.ts`), с подсветкой по
+`isActive` (например, инлайновый формат).
 
 **Модель панели** (`src/toolbar/model.ts`, чистая, тестируется): `organizeActions`
 (избранное → скрытие групп → порядок → «Недавние»), `groupActions`, `matchesQuery`.
@@ -106,13 +110,14 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 `no-break-selection`,
 `cleanup-special-symbols`, `create-table-from-selection`, `create-text-from-table`,
 `csv-to-table`, `escape-markdown`/`unescape-markdown`, `typographer`,
-`typographer-note`, `typographer-file`, `copy-*`, `add-review`/`remove-review`/
-`edit-review`, `open-toolbar`, `toggle-floating-toolbar`, `export-config`/
-`import-config`, `insert-snippet-*`,
-`add-latest-vl-commands` (добавить команды `vl-markdown` в панель).
+`typographer-note`, `typographer-file`, `copy-*`, `open-toolbar`,
+`toggle-floating-toolbar`, `export-config`/`import-config`, `insert-snippet-*`,
+`add-latest-vl-commands` (добавить команды `vl-markdown` в панель), а также
+**формат текста** (`bold`, `italic`, `strike`, `highlight`, `code`,
+`superscript`, `subscript`) и **регистр** (`uppercase`, `lowercase`,
+`title-case`, `sentence-case`).
 
-Плюс контекстное меню редактора: умные действия, палитра, типографская чистка,
-примечания.
+Плюс контекстное меню редактора: умные действия, палитра, типографская чистка.
 
 **Панель и плавающий тулбар** (`toolbar-view.ts`/`floating-toolbar.ts`): кнопки из
 символов/сниппетов + **внешних команд** (через реестр Obsidian — там же команды
@@ -177,6 +182,9 @@ VL-конструкции вставляются командами `vl-markdown
 - **Вывод панели/плавающего тулбара — через общую модель** (`toolbar/model.ts`):
   организация (порядок/видимость/избранное/«Недавние») и группировка. Модель
   чистая и покрыта тестами.
+- **Новые команды §6 — через обработчики** с флагом `toolbar`: попадают и в
+  команды Obsidian, и в панель. Формат/регистр — чистые функции (`src/format/`).
+  Подсветка кнопок — по `isActive` (для инлайнового формата).
 - **Внешние плагины — два уровня** (§9): 0 — откат через реестр команд Obsidian
   (настройка «Внешние команды»); 1 — runtime-API `vlApi.registerHandlers` с
   дескриптором `{ groups, handlers }`. Версия контракта — semver
@@ -203,11 +211,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-26 | **Фаза 2 (ядро + реестр):** `src/integration/` — контракт `VlHandler`/`EditorContext`, `HandlerRegistry`, группы, регистрация команд, `createBuiltinHandlers`; команды собраны через реестр без смены id/поведения. Тесты 106. |
 | 2026-12-26 | **Фаза 3 (тулбар):** `src/toolbar/model.ts` (организация/группировка, чистая, общая для панели и плавающего тулбара), **видимость групп** (`hiddenToolbarGroups`), **режим отображения** кнопок (`toolbarDisplay`), подсветка через `action.active`. Тесты 106 → 113. |
 | 2026-12-26 | **Фаза 4 (внешние плагины):** VL-контракт — `src/vl-api.ts` (`vlApi.registerHandlers`, дескриптор `{groups,handlers}`, semver-совместимость), кнопки панели из дескрипторов + откат на реестр команд; `docs/vl-contract.md`. Тесты 113 → 120. |
+| 2026-12-26 | **Фаза 6 (начало):** формат текста (`src/format/inline.ts`: 7 маркеров) и регистр (`src/format/case.ts`: 4) — команды + кнопки панели (обработчики с `toolbar`), подсветка по `isActive`. Тесты 120 → 127. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 120.
+  (`gh`). Версия 2.0.0; тесты 127.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).
