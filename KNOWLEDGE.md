@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 113
+- **Тесты ядра:** 120
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 113 тестов
+pnpm test            # node --test — 120 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -62,6 +62,7 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `catalog.ts` | каталог **символов** (+ свои): `Insertable`, `allInsertables`, `filterInsertables`, `filterByCategory`, `applyInsertable`, `previewText` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
+| `vl-api.ts` | VL-контракт: `VlApi`/`VlApiDescriptor`, `parseDescriptor`, `externalToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
 | `presets.ts` | пресеты команд известных плагинов (`PRESETS`, данные — `constants/presets.json`) |
 | `icons.ts` | иконки Lucide: `iconFor`, `CATEGORY_ICONS`, `ICON_CHOICES`, `RECENT_CATEGORY` (данные — `constants/icons.json`) |
 | `i18n/core.ts` | ядро локализации: словари, `t()`, `setLocale`/`getLocale`, выбор локали по коду языка |
@@ -133,6 +134,9 @@ VL-конструкции вставляются командами `vl-markdown
 `vl-insert-cat-*`/`vl-insert-*` по настройке «Команды вставки VL»). В панель
 `vl-tools` их можно добавить кнопкой «Добавить команды вставки VL (vl-markdown)»
 или как внешние команды. Связь — **только через реестр команд**, без импортов.
+Помимо этого — **VL-контракт** (уровень 1): плагин вызывает
+`vl-tools.vlApi.registerHandlers(id, descriptor)` и получает кнопки панели с
+группами/иконками; см. `docs/vl-contract.md` и `src/vl-api.ts`.
 
 ## 5. Редакционные примечания
 
@@ -173,6 +177,10 @@ VL-конструкции вставляются командами `vl-markdown
 - **Вывод панели/плавающего тулбара — через общую модель** (`toolbar/model.ts`):
   организация (порядок/видимость/избранное/«Недавние») и группировка. Модель
   чистая и покрыта тестами.
+- **Внешние плагины — два уровня** (§9): 0 — откат через реестр команд Obsidian
+  (настройка «Внешние команды»); 1 — runtime-API `vlApi.registerHandlers` с
+  дескриптором `{ groups, handlers }`. Версия контракта — semver
+  (`VL_API_VERSION`), совместимость по мажору. Дескрипторы — в памяти.
 - **Блочные записи** — минимум git-диффа.
 
 ## 8. Что осталось
@@ -194,11 +202,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-26 | **Линт:** `oxlint` + `eslint-plugin-obsidianmd` (по образцу `rutyp`/`vl-spell`); `.oxlintrc.json`, `eslint.config.mjs`, `.nvmrc`; исправлены реальные замечания. |
 | 2026-12-26 | **Фаза 2 (ядро + реестр):** `src/integration/` — контракт `VlHandler`/`EditorContext`, `HandlerRegistry`, группы, регистрация команд, `createBuiltinHandlers`; команды собраны через реестр без смены id/поведения. Тесты 106. |
 | 2026-12-26 | **Фаза 3 (тулбар):** `src/toolbar/model.ts` (организация/группировка, чистая, общая для панели и плавающего тулбара), **видимость групп** (`hiddenToolbarGroups`), **режим отображения** кнопок (`toolbarDisplay`), подсветка через `action.active`. Тесты 106 → 113. |
+| 2026-12-26 | **Фаза 4 (внешние плагины):** VL-контракт — `src/vl-api.ts` (`vlApi.registerHandlers`, дескриптор `{groups,handlers}`, semver-совместимость), кнопки панели из дескрипторов + откат на реестр команд; `docs/vl-contract.md`. Тесты 113 → 120. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 113.
+  (`gh`). Версия 2.0.0; тесты 120.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

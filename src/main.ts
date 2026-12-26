@@ -30,6 +30,12 @@ import { VL_TOOLS_TOOLBAR_VIEW, VlToolsToolbarView } from './toolbar-view';
 import { parseStringList } from './util';
 import { organizeActions } from './toolbar/model';
 import {
+    createVlApi,
+    ExternalHandlerRegistry,
+    externalToolbarItems,
+    type VlApi,
+} from './vl-api';
+import {
     buildTable,
     ConversionOptions,
     parseCells,
@@ -53,11 +59,17 @@ export default class VlToolsPlugin extends Plugin {
     settings!: VlToolsSettings;
     /** Реестр обработчиков (команды, тулбар, контекстное меню). */
     registry!: HandlerRegistry;
+    /** Runtime-API VL-контракта для внешних плагинов (см. `vl-api.ts`). */
+    vlApi!: VlApi;
+    /** Дескрипторы внешних VL-плагинов. */
+    private readonly externalHandlers = new ExternalHandlerRegistry();
     private floatingToolbar: FloatingToolbar | null = null;
 
     async onload(): Promise<void> {
         await this.loadSettings();
         this.addSettingTab(new VlToolsSettingTab(this.app, this));
+
+        this.vlApi = createVlApi(this.externalHandlers);
 
         // Обработчики → команды Obsidian (`vl-tools:<command>`).
         this.registry = new HandlerRegistry();
@@ -191,6 +203,22 @@ export default class VlToolsPlugin extends Plugin {
             });
         }
 
+        // Дескрипторы внешних VL-плагинов (уровень 1): кнопки с группами/иконками.
+        const knownExternal = new Set(this.settings.externalCommands.map((command) => command.id));
+        for (const { pluginId, descriptor } of this.externalHandlers.list()) {
+            for (const item of externalToolbarItems(pluginId, descriptor)) {
+                if (knownExternal.has(item.command)) continue;
+                actions.push({
+                    id: `command:${item.command}`,
+                    category: item.category,
+                    label: item.title || appCommandName(this.app, item.command),
+                    hint: item.hint,
+                    icon: item.icon,
+                    run: () => this.runExternalCommand(item.command),
+                });
+            }
+        }
+
         return organizeActions(actions, {
             groupOrder: this.getToolbarCategories(),
             hiddenGroups: this.settings.hiddenToolbarGroups,
@@ -217,6 +245,9 @@ export default class VlToolsPlugin extends Plugin {
         for (const item of this.getToolbarItems()) present.add(item.category);
         for (const command of this.settings.externalCommands) {
             present.add(command.category || EXTERNAL_CATEGORY);
+        }
+        for (const { pluginId, descriptor } of this.externalHandlers.list()) {
+            for (const item of externalToolbarItems(pluginId, descriptor)) present.add(item.category);
         }
         const order = this.settings.categoryOrder.filter((category) => present.has(category));
         const rest = [...present].filter((category) => !order.includes(category));
