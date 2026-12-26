@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 171
+- **Тесты ядра:** 174
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 171 тестов
+pnpm test            # node --test — 174 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -96,6 +96,7 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `builtin.ts` | `createBuiltinHandlers(plugin)` — встроенные обработчики |
 | `toolbar/model.ts` | организация панели (чистая): `organizeActions`, `groupActions`, `matchesQuery`, `filterByTab` |
 | `toolbar/tabs.ts` | вкладки панели (`TABS`) и «группа → вкладка» (`tabForGroup`) |
+| `toolbar/reorder.ts` | `moveItem` — перестановка элементов (drag-and-drop команд) |
 | `toolbar/icon-sets.ts` | наборы иконок (`ICON_SETS`: default/compact/geometric/colored), `setActiveIconSet`, `resolveActionIcon` |
 | `toolbar/icons.ts` | кастомные SVG-иконки наборов «geometric» и «colored», `registerCustomIcons` |
 
@@ -138,8 +139,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 (Главная/Вставка/Таблицы/Рецензирование/Вид), кнопки из символов/сниппетов,
 обработчиков с `toolbar` и **внешних команд** (реестр Obsidian + VL-провайдеры),
 поиск, фильтр категорий, порядок групп (`categoryOrder`), **видимость групп**
-(`hiddenToolbarGroups`) и **отдельных команд** (`hiddenActions`), **порядок
-команд** (`actionOrder`), «Недавние»,
+(`hiddenToolbarGroups`) и **отдельных команд** (`hiddenActions`), **порядок команд**
+(`actionOrder` — перетаскиванием в настройках, `toolbar/reorder.ts`), «Недавние»,
 избранное, следование за курсором, **режим отображения** кнопок (`toolbarDisplay`),
 **набор иконок** (`iconSet`: Lucide / компактный / геометрический / цветной SVG).
 Вывод панели и плавающего тулбара идёт через общую модель (`toolbar/model.ts`).
@@ -238,11 +239,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-27 | **Фаза 6:** операции с таблицами (`table-insert-row`, `table-delete-row`, `table-insert-column`, `table-delete-column`). **Фаза 3:** наборы иконок (`toolbar/icon-sets.ts` + `toolbar/icons.ts`, набор «geometric» с кастомными SVG). Тесты 149 → 161. |
 | 2026-12-27 | **Фаза 6:** сортировка таблиц (`table-sort`, `sortRows`) и блок формулы (`math`, `mathBlock`). Тесты 161 → 165. |
 | 2026-12-27 | **Фаза 6:** таблицы по позиции курсора (`insert-row-above`, `insert-column-left`, `delete-column` по столбцу), блоки `time`/`table` (`timeStamp`, `emptyTable`). **Фаза 3:** порядок отдельных команд (`actionOrder`, стрелки в настройках) и цветной набор иконок (`vltc-*`). Тесты 165 → 171. |
+| 2026-12-27 | **Фаза 3:** порядок команд **перетаскиванием** (`toolbar/reorder.ts`, drag-and-drop в настройках вместо стрелок). Тесты 171 → 174. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 171.
+  (`gh`). Версия 2.0.0; тесты 174.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

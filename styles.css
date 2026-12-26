@@ -87,6 +87,42 @@
     background: var(--interactive-accent);
 }
 
+/* Перетаскивание команд панели в настройках. */
+.vl-tools-reorder .vl-tools-reorder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+}
+
+.vl-tools-reorder-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.2em 0.4em;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 4px;
+    background: var(--background-secondary);
+    cursor: grab;
+}
+
+.vl-tools-reorder-item.is-dragging {
+    opacity: 0.5;
+}
+
+.vl-tools-reorder-item.is-over {
+    border-color: var(--interactive-accent);
+}
+
+.vl-tools-reorder-grip {
+    display: inline-flex;
+    color: var(--text-muted);
+}
+
+.vl-tools-reorder-label {
+    flex: 1;
+}
+
 /* Панель VL Tools (боковая вкладка): поиск + кнопки по группам. */
 .vl-tools-toolbar {
     padding: 0.4em;

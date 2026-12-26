@@ -205,7 +205,7 @@
   "settings.panel.groups.desc": "Порядок и видимость групп панели.",
   "settings.panel.group.visible": "Показывать группу",
   "settings.panel.commands.heading": "Команды панели",
-  "settings.panel.commands.desc": "Видимость отдельных кнопок-команд (символы управляются группами).",
+  "settings.panel.commands.desc": "Перетащите строки, чтобы изменить порядок; флажок — видимость команды. Символы управляются группами.",
   "settings.panel.command.visible": "Показывать команду",
   "settings.panel.display.name": "Вид кнопок",
   "settings.panel.display.desc": "Значок, подпись или и то и другое.",

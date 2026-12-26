@@ -205,7 +205,7 @@
   "settings.panel.groups.desc": "Order and visibility of panel groups.",
   "settings.panel.group.visible": "Show group",
   "settings.panel.commands.heading": "Panel commands",
-  "settings.panel.commands.desc": "Visibility of individual command buttons (symbols are controlled by groups).",
+  "settings.panel.commands.desc": "Drag rows to reorder; the checkbox toggles visibility. Symbols are controlled by groups.",
   "settings.panel.command.visible": "Show command",
   "settings.panel.display.name": "Button style",
   "settings.panel.display.desc": "Icon, label, or both.",

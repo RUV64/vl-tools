@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
+import { App, Notice, PluginSettingTab, Setting, setIcon, type SettingDefinitionItem } from 'obsidian';
 
 import { appCommandName, CommandPickerModal, listAppCommands, PluginPickerModal } from './command-picker-modal';
 import { CustomSymbol } from './catalog';
@@ -11,6 +11,7 @@ import { EXPORT_PATH } from './portable';
 import { Snippet } from './snippets';
 import type { ToolbarDisplay } from './toolbar-action';
 import { ICON_SETS, setActiveIconSet } from './toolbar/icon-sets';
+import { moveItem } from './toolbar/reorder';
 
 /** Настройки VL Tools. */
 export interface VlToolsSettings {
@@ -260,54 +261,60 @@ export class VlToolsSettingTab extends PluginSettingTab {
             });
         });
 
-        items.push(this.heading(t('settings.panel.commands.heading')));
-        items.push({ name: t('settings.panel.commands.desc'), render: () => { /* описание */ } });
+        items.push({
+            name: t('settings.panel.commands.heading'),
+            desc: t('settings.panel.commands.desc'),
+            render: (setting) => this.renderCommandsOrder(setting),
+        });
+        return items;
+    }
+
+    /** Список команд: перетаскивание (порядок) и чекбокс (видимость). */
+    private renderCommandsOrder(setting: Setting): void {
         const toolbarHandlers = this.plugin.registry.list().filter((handler) => handler.toolbar);
         const byActionId = new Map(toolbarHandlers.map((handler) => [`handler:${handler.id}`, handler]));
         const defaultIds = [...byActionId.keys()];
         const explicitIds = this.plugin.settings.actionOrder.filter((id) => byActionId.has(id));
         const ids = [...explicitIds, ...defaultIds.filter((id) => !explicitIds.includes(id))];
-        ids.forEach((actionId, index) => {
+
+        setting.settingEl.empty();
+        setting.settingEl.addClass('vl-tools-reorder');
+        const list = setting.settingEl.createDiv({ cls: 'vl-tools-reorder-list' });
+        for (const actionId of ids) {
             const handler = byActionId.get(actionId);
-            if (!handler) return;
-            items.push({
-                id: `command-${handler.id}`,
-                name: t(handler.titleKey, handler.titleParams),
-                render: (setting) => {
-                    setting
-                        .addExtraButton((button) =>
-                            button
-                                .setIcon('chevron-up')
-                                .setTooltip(t('settings.panel.moveUp'))
-                                .setDisabled(index === 0)
-                                .onClick(() => void this.moveAction(actionId, -1, ids)),
-                        )
-                        .addExtraButton((button) =>
-                            button
-                                .setIcon('chevron-down')
-                                .setTooltip(t('settings.panel.moveDown'))
-                                .setDisabled(index === ids.length - 1)
-                                .onClick(() => void this.moveAction(actionId, 1, ids)),
-                        )
-                        .addToggle((toggle) =>
-                            toggle
-                                .setValue(!this.plugin.settings.hiddenActions.includes(actionId))
-                                .setTooltip(t('settings.panel.command.visible'))
-                                .onChange((value) => void this.toggleActionVisibility(actionId, value)),
-                        );
-                },
+            if (!handler) continue;
+            const row = list.createDiv({ cls: 'vl-tools-reorder-item', attr: { draggable: 'true' } });
+
+            const grip = row.createSpan({ cls: 'vl-tools-reorder-grip' });
+            setIcon(grip, 'grip-vertical');
+            row.createSpan({ cls: 'vl-tools-reorder-label', text: t(handler.titleKey, handler.titleParams) });
+            const checkbox = row.createEl('input', { type: 'checkbox', cls: 'vl-tools-reorder-visible' });
+            checkbox.checked = !this.plugin.settings.hiddenActions.includes(actionId);
+            checkbox.addEventListener('change', () => void this.toggleActionVisibility(actionId, checkbox.checked));
+
+            row.addEventListener('dragstart', (event) => {
+                event.dataTransfer?.setData('text/plain', actionId);
+                row.addClass('is-dragging');
             });
-        });
-        return items;
+            row.addEventListener('dragend', () => row.removeClass('is-dragging'));
+            row.addEventListener('dragover', (event) => {
+                event.preventDefault();
+                row.addClass('is-over');
+            });
+            row.addEventListener('dragleave', () => row.removeClass('is-over'));
+            row.addEventListener('drop', (event) => {
+                event.preventDefault();
+                row.removeClass('is-over');
+                const from = ids.indexOf(event.dataTransfer?.getData('text/plain') ?? '');
+                const to = ids.indexOf(actionId);
+                if (from < 0 || to < 0 || from === to) return;
+                void this.setActionOrder(moveItem(ids, from, to));
+            });
+        }
     }
 
-    /** Переставляет отдельную команду панели. */
-    private async moveAction(id: string, delta: number, ids: string[]): Promise<void> {
-        const from = ids.indexOf(id);
-        const to = from + delta;
-        if (from < 0 || to < 0 || to >= ids.length) return;
-        const order = [...ids];
-        [order[from], order[to]] = [order[to], order[from]];
+    /** Сохраняет новый порядок команд панели. */
+    private async setActionOrder(order: string[]): Promise<void> {
         this.plugin.settings.actionOrder = order;
         await this.plugin.saveSettings();
         this.plugin.refreshToolbars();
