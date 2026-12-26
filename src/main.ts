@@ -9,9 +9,7 @@ import {
     parseCustomSymbols,
 } from './catalog';
 import { COPY_FORMAT_LABELS, CopyFormat, formatCopy } from './clipboard';
-import { assignAuthorColor, colorForAuthor } from './colors';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
-import { emptyConfig, readConfig, writeConfig, type VlToolsConfig } from './config';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
@@ -20,8 +18,6 @@ import { INSERT_PALETTE_TITLE, InsertPaletteModal } from './modal';
 import { typographer } from './normalize';
 import { EXPORT_PATH, parsePortable, serializePortable } from './portable';
 import { menuSuggestions, suggestions } from './recognize';
-import { parseReviews, ReviewNote, unwrapReviews, wrapReview } from './review';
-import { REVIEW_ADD_TITLE, REVIEW_EDIT_TITLE, ReviewModal } from './review-modal';
 import { DEFAULT_SETTINGS, VlToolsSettings, VlToolsSettingTab } from './settings';
 import { parseSnippets, snippetToInsertable } from './snippets';
 import { cleanupSpecialSymbols, wrapNoBreak } from './symbols';
@@ -50,20 +46,12 @@ import { TableOptionsModal } from './table-modal';
  */
 export default class VlToolsPlugin extends Plugin {
     settings!: VlToolsSettings;
-    private config: VlToolsConfig = emptyConfig();
     private registeredCommandIds = new Set<string>();
     private floatingToolbar: FloatingToolbar | null = null;
 
     async onload(): Promise<void> {
         await this.loadSettings();
-        await this.reloadConfig();
         this.addSettingTab(new VlToolsSettingTab(this.app, this));
-        this.registerMarkdownPostProcessor((el) => this.colorizeReviews(el));
-        this.registerEvent(
-            this.app.vault.on('modify', (file) => {
-                if (file.path === this.settings.configPath) void this.reloadConfig();
-            }),
-        );
 
         this.addCommand({
             id: 'insert',
@@ -102,26 +90,6 @@ export default class VlToolsPlugin extends Plugin {
             id: 'create-text-from-table',
             name: 'Таблица → текст',
             editorCallback: (editor: Editor) => this.tableToText(editor),
-        });
-
-        this.addCommand({
-            id: 'add-review',
-            name: 'Добавить редакционное примечание',
-            editorCallback: (editor: Editor) => this.addReview(editor),
-        });
-
-        this.addCommand({
-            id: 'remove-review',
-            name: 'Убрать редакционное примечание',
-            editorCheckCallback: (checking: boolean, editor: Editor) =>
-                this.reviewCheck(checking, editor, () => this.removeReview(editor)),
-        });
-
-        this.addCommand({
-            id: 'edit-review',
-            name: 'Изменить редакционное примечание',
-            editorCheckCallback: (checking: boolean, editor: Editor) =>
-                this.reviewCheck(checking, editor, () => this.editReview(editor)),
         });
 
         this.addCommand({
@@ -258,53 +226,6 @@ export default class VlToolsPlugin extends Plugin {
 
     async saveSettings(): Promise<void> {
         await this.saveData(this.settings);
-    }
-
-    /** (Пере)читает vault-глобальный конфиг. */
-    async reloadConfig(): Promise<void> {
-        this.config = await readConfig(this.app, this.settings.configPath);
-    }
-
-    /** Переопределения цветов из vault-конфига (общие для всех авторов). */
-    getAuthorColors(): Record<string, string> {
-        return this.config.authors;
-    }
-
-    /** Записывает vault-конфиг. */
-    private async saveConfig(): Promise<void> {
-        await writeConfig(this.app, this.settings.configPath, this.config);
-    }
-
-    /** Задаёт/убирает цвет автора в vault-конфиге (`color = null` — убрать). */
-    async setAuthorColor(name: string, color: string | null): Promise<void> {
-        if (!name) return;
-        if (color) this.config.authors[name] = color;
-        else delete this.config.authors[name];
-        await this.saveConfig();
-    }
-
-    /** Автоназначение цвета новому автору: первый свободный из палитры → в конфиг. */
-    private ensureAuthorColor(author: string): void {
-        if (!author) return;
-        const before = this.config.authors[author];
-        assignAuthorColor(author, this.config.authors);
-        if (this.config.authors[author] !== before) void this.saveConfig();
-    }
-
-    /**
-     * Раскрашивает примечания по автору: явный `data-color`, иначе —
-     * переопределение из vault-конфига, иначе — детерминированно из имени.
-     */
-    private colorizeReviews(el: HTMLElement): void {
-        const spans = Array.from(el.querySelectorAll<HTMLElement>('.vl-review'));
-        if (el.matches('.vl-review')) spans.unshift(el);
-
-        for (const span of spans) {
-            const color =
-                span.getAttribute('data-color') ||
-                colorForAuthor(span.getAttribute('data-author') ?? '', this.config.authors);
-            if (color) span.style.setProperty('--vl-review-color', color);
-        }
     }
 
     /**
@@ -667,86 +588,6 @@ export default class VlToolsPlugin extends Plugin {
         new Notice(`VL Tools: скопировано как ${COPY_FORMAT_LABELS[format]}.`);
     }
 
-    /* ───────────────────────── редакционные примечания ───────────────────────── */
-
-    private reviewCheck(checking: boolean, editor: Editor, action: () => void): boolean {
-        if (!editor.getSelection() && !this.reviewAtCursor(editor)) return false;
-        if (!checking) action();
-        return true;
-    }
-
-    /** Примечание, охватывающее курсор (по исходнику заметки). */
-    private reviewAtCursor(editor: Editor): ReviewNote | null {
-        const cursor = editor.posToOffset(editor.getCursor());
-        return parseReviews(editor.getValue()).find((note) => cursor >= note.start && cursor <= note.end) ?? null;
-    }
-
-    private addReview(editor: Editor): void {
-        const selection = editor.getSelection();
-        new ReviewModal(
-            this.app,
-            REVIEW_ADD_TITLE,
-            { author: this.settings.author, note: '', mode: 'inline' },
-            (draft) => {
-                void this.rememberAuthor(draft.author);
-                this.ensureAuthorColor(draft.author);
-                editor.replaceSelection(wrapReview(selection, draft));
-                new Notice('VL Tools: примечание добавлено.');
-            },
-        ).open();
-    }
-
-    private removeReview(editor: Editor): void {
-        const selection = editor.getSelection();
-        if (selection) {
-            const cleaned = unwrapReviews(selection);
-            if (cleaned !== selection) {
-                editor.replaceSelection(cleaned);
-                new Notice('VL Tools: примечание убрано.');
-                return;
-            }
-        }
-
-        const note = this.reviewAtCursor(editor);
-        if (!note) {
-            new Notice('VL Tools: примечание не найдено.');
-            return;
-        }
-        editor.replaceRange(note.inner, editor.offsetToPos(note.start), editor.offsetToPos(note.end));
-        new Notice('VL Tools: примечание убрано.');
-    }
-
-    private editReview(editor: Editor): void {
-        const note = this.reviewAtCursor(editor);
-        if (!note) {
-            new Notice('VL Tools: примечание не найдено.');
-            return;
-        }
-        new ReviewModal(
-            this.app,
-            REVIEW_EDIT_TITLE,
-            { author: note.author, note: note.note, mode: note.mode },
-            (draft) => {
-                void this.rememberAuthor(draft.author);
-                this.ensureAuthorColor(draft.author);
-                editor.replaceRange(
-                    wrapReview(note.inner, draft),
-                    editor.offsetToPos(note.start),
-                    editor.offsetToPos(note.end),
-                );
-                new Notice('VL Tools: примечание изменено.');
-            },
-        ).open();
-    }
-
-    /** Запоминает имя автора для последующих примечаний. */
-    private async rememberAuthor(author: string): Promise<void> {
-        if (author && author !== this.settings.author) {
-            this.settings.author = author;
-            await this.saveSettings();
-        }
-    }
-
     private addContextMenu(menu: Menu, editor: Editor): void {
         const selection = editor.getSelection();
 
@@ -776,28 +617,5 @@ export default class VlToolsPlugin extends Plugin {
                 .onClick(() => this.transform(editor, typographer, 'типографская чистка')),
         );
 
-        const atReview = this.reviewAtCursor(editor);
-        const canRemove = Boolean(atReview) || Boolean(selection);
-
-        menu.addItem((item) =>
-            item
-                .setTitle('Добавить примечание')
-                .setIcon('message-square-plus')
-                .onClick(() => this.addReview(editor)),
-        );
-        menu.addItem((item) =>
-            item
-                .setTitle('Убрать примечание')
-                .setIcon('message-square-x')
-                .setDisabled(!canRemove)
-                .onClick(() => this.removeReview(editor)),
-        );
-        menu.addItem((item) =>
-            item
-                .setTitle('Изменить примечание')
-                .setIcon('message-square')
-                .setDisabled(!atReview)
-                .onClick(() => this.editReview(editor)),
-        );
     }
 }

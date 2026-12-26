@@ -2,9 +2,7 @@ import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 
 import { appCommandName, CommandPickerModal, listAppCommands, PluginPickerModal } from './command-picker-modal';
 import { CustomSymbol } from './catalog';
-import { DEFAULT_CONFIG_PATH } from './config';
 import { EXTERNAL_CATEGORY, ExternalCommand } from './external';
-import { FilePickerModal } from './file-picker-modal';
 import { ICON_CHOICES } from './icons';
 import type VlToolsPlugin from './main';
 import { PRESETS, type CommandPreset } from './presets';
@@ -13,10 +11,6 @@ import { Snippet } from './snippets';
 
 /** Настройки VL Tools. */
 export interface VlToolsSettings {
-    /** Имя автора примечаний — подставляется в новые (локально для этой машины). */
-    author: string;
-    /** Путь к vault-глобальному конфигу (относительно корня vault). */
-    configPath: string;
     /** Пользовательские сниппеты (локально для этой машины). */
     snippets: Snippet[];
     /** Внешние команды других плагинов (кнопки в панели). */
@@ -46,8 +40,6 @@ export interface VlToolsSettings {
 }
 
 export const DEFAULT_SETTINGS: VlToolsSettings = {
-    author: '',
-    configPath: DEFAULT_CONFIG_PATH,
     snippets: [],
     externalCommands: [],
     toolbarOpenOnStartup: false,
@@ -63,16 +55,13 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     customSymbols: [],
 };
 
-/** Значение «Другой…» в выпадающих списках авторов (ручной ввод). */
-const OTHER = '__other__';
-
 /**
  * Настройки VL Tools: разделы по функционалу, разворачиваются по нажатию.
  * Значения по возможности выбираются из списков/переключателей; ручной ввод —
  * только как крайний случай (своё имя автора, тело сниппета, путь к файлу).
  */
 export class VlToolsSettingTab extends PluginSettingTab {
-    private readonly openSections = new Set<string>(['Примечания']);
+    private readonly openSections = new Set<string>(['Панель и команды']);
 
     constructor(app: App, private readonly plugin: VlToolsPlugin) {
         super(app, plugin);
@@ -82,8 +71,7 @@ export class VlToolsSettingTab extends PluginSettingTab {
         const { containerEl } = this;
         containerEl.empty();
 
-        this.renderNotes(this.section(containerEl, 'Примечания', true));
-        this.renderPanel(this.section(containerEl, 'Панель и команды'));
+        this.renderPanel(this.section(containerEl, 'Панель и команды', true));
         this.renderCatalog(this.section(containerEl, 'Символы'));
         this.renderSnippets(this.section(containerEl, 'Сниппеты'));
         this.renderExternalCommands(this.section(containerEl, 'Внешние команды'));
@@ -101,113 +89,6 @@ export class VlToolsSettingTab extends PluginSettingTab {
             else this.openSections.delete(title);
         });
         return details.createDiv({ cls: 'vl-tools-section-body' });
-    }
-
-    /** Авторы, известные на этой машине: из vault-конфига и текущего имени. */
-    private knownAuthors(): string[] {
-        const names = new Set<string>(Object.keys(this.plugin.getAuthorColors()));
-        if (this.plugin.settings.author) names.add(this.plugin.settings.author);
-        return [...names].sort((a, b) => a.localeCompare(b));
-    }
-
-    /** Строка выбора автора: список известных + «Другой…» (ручной ввод). */
-    private authorPicker(
-        containerEl: HTMLElement,
-        name: string,
-        desc: string,
-        value: string,
-        onPick: (author: string) => void,
-        allowEmpty = false,
-    ): void {
-        const authors = this.knownAuthors();
-        const known = value !== '' && authors.includes(value);
-        const manualBox = containerEl.createDiv({ cls: 'vl-tools-hidden' });
-
-        new Setting(containerEl)
-            .setName(name)
-            .setDesc(desc)
-            .addDropdown((dropdown) => {
-                if (allowEmpty) dropdown.addOption('', '— не задан —');
-                for (const author of authors) dropdown.addOption(author, author);
-                dropdown.addOption(OTHER, 'Другой…');
-                dropdown.setValue(known ? value : value === '' && allowEmpty ? '' : OTHER);
-                dropdown.onChange((choice) => {
-                    const isOther = choice === OTHER;
-                    manualBox.toggleClass('vl-tools-hidden', !isOther);
-                    if (!isOther) onPick(choice);
-                });
-            });
-
-        new Setting(manualBox)
-            .setName('Своё имя')
-            .setDesc('Ввод вручную — крайний случай.')
-            .addText((text) => text.setValue(known ? '' : value).onChange((v) => onPick(v.trim())));
-
-        manualBox.toggleClass('vl-tools-hidden', known || (value === '' && allowEmpty));
-    }
-
-    /* ─────────────────────────────── примечания ─────────────────────────────── */
-
-    private renderNotes(containerEl: HTMLElement): void {
-        this.authorPicker(
-            containerEl,
-            'Имя автора примечаний',
-            'Подставляется в новые примечания. Локально для этой машины.',
-            this.plugin.settings.author,
-            async (author) => {
-                this.plugin.settings.author = author;
-                await this.plugin.saveSettings();
-            },
-            true,
-        );
-
-        new Setting(containerEl).setName('Цвета примечаний по авторам').setHeading();
-        containerEl.createEl('p', {
-            cls: 'setting-item-description',
-            text: 'Пусто — цвет выводится из имени автоматически (одинаково на всех машинах).',
-        });
-
-        const overrides = this.plugin.getAuthorColors();
-        for (const name of Object.keys(overrides).sort()) {
-            new Setting(containerEl)
-                .setName(name)
-                .addColorPicker((picker) =>
-                    picker.setValue(overrides[name]).onChange(async (value) => {
-                        await this.plugin.setAuthorColor(name, value);
-                    }),
-                )
-                .addExtraButton((button) =>
-                    button
-                        .setIcon('trash')
-                        .setTooltip('Убрать переопределение')
-                        .onClick(async () => {
-                            await this.plugin.setAuthorColor(name, null);
-                            this.display();
-                        }),
-                );
-        }
-
-        const available = this.knownAuthors().filter((author) => !(author in overrides));
-        let chosen = available[0] ?? '';
-        let color = '#e93147';
-        this.authorPicker(
-            containerEl,
-            'Задать цвет автора',
-            'Записать в общий файл — подхватят все авторы.',
-            chosen,
-            (author) => {
-                chosen = author;
-            },
-        );
-        new Setting(containerEl)
-            .addColorPicker((picker) => picker.setValue(color).onChange((value) => (color = value)))
-            .addButton((button) =>
-                button.setButtonText('Сохранить').setCta().onClick(async () => {
-                    if (!chosen) return;
-                    await this.plugin.setAuthorColor(chosen, color);
-                    this.display();
-                }),
-            );
     }
 
     /* ──────────────────────────── панель и команды ──────────────────────────── */
@@ -543,53 +424,9 @@ export class VlToolsSettingTab extends PluginSettingTab {
             );
 
         new Setting(containerEl)
-            .setName('Файл общих настроек (vault)')
-            .setDesc(`Синхронизируется через git. Сейчас: ${this.plugin.settings.configPath}`)
-            .addButton((button) =>
-                button.setButtonText('Выбрать файл…').onClick(() =>
-                    new FilePickerModal(this.app, this.vaultFiles(), (path) => void this.setConfigPath(path)).open(),
-                ),
-            )
-            .addExtraButton((button) =>
-                button
-                    .setIcon('rotate-ccw')
-                    .setTooltip('По умолчанию')
-                    .onClick(() => void this.setConfigPath(DEFAULT_CONFIG_PATH)),
-            );
-
-        new Setting(containerEl)
-            .setName('Файл (вручную)')
-            .setDesc('Ввод пути вручную — крайний случай.')
-            .addText((text) => {
-                text.setValue(this.plugin.settings.configPath);
-                text.inputEl.addEventListener('blur', () => {
-                    void this.setConfigPath(text.getValue().trim() || DEFAULT_CONFIG_PATH);
-                });
-            });
-
-        new Setting(containerEl)
             .setName('Экспорт / импорт настроек')
             .setDesc(`Сниппеты, внешние команды, избранное и порядок групп. Файл в vault: ${EXPORT_PATH}`)
             .addButton((button) => button.setButtonText('Экспорт').onClick(() => void this.plugin.exportConfig()))
             .addButton((button) => button.setButtonText('Импорт').onClick(() => void this.plugin.importConfig()));
-    }
-
-    /** Файлы vault для выбора общего конфига (сначала JSON). */
-    private vaultFiles(): string[] {
-        return this.app.vault
-            .getFiles()
-            .map((file) => file.path)
-            .sort((a, b) => {
-                const aj = a.toLowerCase().endsWith('.json') ? 0 : 1;
-                const bj = b.toLowerCase().endsWith('.json') ? 0 : 1;
-                return aj - bj || a.localeCompare(b);
-            });
-    }
-
-    private async setConfigPath(path: string): Promise<void> {
-        this.plugin.settings.configPath = path;
-        await this.plugin.saveSettings();
-        await this.plugin.reloadConfig();
-        this.display();
     }
 }
