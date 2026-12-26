@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "oxc"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {},
+  "ignorePatterns": [
+    "release/**",
+    "coverage/**",
+    "node_modules/**",
+    ".obsidian/**",
+    ".tmp/**",
+    "docs/**",
+    "locales/**"
+  ],
+  "env": {
+    "builtin": true
+  }
+}

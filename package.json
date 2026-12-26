@@ -3,19 +3,25 @@
   "version": "2.0.0",
   "packageManager": "pnpm@12.30.1",
   "description": "Obsidian plugin: insert, transform and copy VL Markdown symbols and constructs",
-  "main": "release/vl-tools/main.js",
+  "main": "main.js",
   "scripts": {
-    "dev": "esbuild src/main.ts --bundle --external:obsidian --platform=node --format=cjs --outfile=release/vl-tools/main.js && node build.js",
-    "build": "esbuild src/main.ts --bundle --external:obsidian --platform=node --format=cjs --minify --outfile=release/vl-tools/main.js && node build.js",
+    "dev": "node build.js",
+    "build": "node build.js --production",
     "typecheck": "tsc --noEmit",
     "test": "esbuild tests/*.test.ts --bundle --platform=node --format=cjs --outdir=.tmp --out-extension:.js=.cjs && node --test .tmp/*.test.cjs",
+    "lint": "oxlint .",
+    "lint:obsidian": "eslint .",
     "check": "pnpm run typecheck && pnpm test && pnpm run build",
     "deploy": "node deploy.js"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "esbuild": "^0.20.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-obsidianmd": "0.6.0",
+    "fflate": "^0.8.4",
     "obsidian": "latest",
+    "oxlint": "^1.96.0",
     "typescript": "^5.0.0"
   }
 }

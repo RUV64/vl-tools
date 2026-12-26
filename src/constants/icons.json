@@ -1,0 +1,42 @@
+{
+    "recentCategory": "Недавние",
+    "defaultIcon": "dot",
+    "categoryIcons": {
+        "Спецсимволы": "keyboard",
+        "Инлайн": "type",
+        "Блоки": "box",
+        "Контейнеры": "columns",
+        "Директивы": "file-text",
+        "Роли": "braces",
+        "Метки": "tag",
+        "Подстановки": "variable",
+        "Frontmatter": "file-json",
+        "Сниппеты": "scissors",
+        "Внешние": "puzzle",
+        "Недавние": "history"
+    },
+    "itemIcons": {
+        "bold": "bold",
+        "italic": "italic",
+        "code": "code",
+        "strike": "strikethrough",
+        "highlight": "highlighter",
+        "page-break": "scissors",
+        "hr": "minus",
+        "code-fence": "code",
+        "callout": "message-square",
+        "table": "table",
+        "fenced-div": "box",
+        "grid-2": "columns",
+        "grid-3": "columns",
+        "frontmatter": "file-json",
+        "symbol:line-break": "corner-down-left",
+        "symbol:page-break": "scissors"
+    },
+    "iconChoices": [
+        "dot", "puzzle", "wand-2", "file-text", "braces", "tag", "variable",
+        "type", "box", "columns", "table", "scissors", "code", "bold", "italic",
+        "highlighter", "message-square", "star", "link", "book-open", "calculator",
+        "keyboard", "settings", "play", "list", "quote", "image", "sigma"
+    ]
+}

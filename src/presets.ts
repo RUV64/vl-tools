@@ -2,7 +2,10 @@
  * Пресеты внешних команд для известных плагинов: наборы команд, которые можно
  * добавить в панель одной кнопкой. Добавляются только те команды, что реально
  * доступны (плагин установлен и включён).
+ *
+ * Данные — в `constants/presets.json`.
  */
+import presetsData from './constants/presets.json';
 
 /** Набор команд известного плагина. */
 export interface CommandPreset {
@@ -16,32 +19,4 @@ export interface CommandPreset {
 }
 
 /** Готовые пресеты. */
-export const PRESETS: CommandPreset[] = [
-    {
-        id: 'rutypograph',
-        label: 'Типографика — ruTypographOB',
-        plugin: 'rutypograph-ob',
-        commands: [
-            'apply-typography',
-            'apply-hyphens',
-            'apply-hyphens-and-typography',
-            'remove-all-typography',
-            'toggle-live-mode',
-            'typograph-check',
-        ],
-    },
-    {
-        id: 'vaultline',
-        label: 'Экспорт — VaultLine',
-        plugin: 'vaultline-obsidian',
-        commands: [
-            'export-note-default',
-            'export-tree-default',
-            'export-note-select',
-            'export-tree-select',
-            'preset-espd',
-            'preset-site',
-            'server-build-target',
-        ],
-    },
-];
+export const PRESETS: CommandPreset[] = presetsData;

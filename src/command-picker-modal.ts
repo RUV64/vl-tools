@@ -1,5 +1,7 @@
 import { App, SuggestModal } from 'obsidian';
 
+import { t } from './i18n';
+
 /**
  * Доступ к реестру команд Obsidian.
  *
@@ -57,7 +59,7 @@ export function executeAppCommand(app: App, id: string): boolean {
 export class CommandPickerModal extends SuggestModal<AppCommand> {
     constructor(app: App, private readonly onPick: (command: AppCommand) => void) {
         super(app);
-        this.setPlaceholder('Команда Obsidian…');
+        this.setPlaceholder(t('commandPicker.placeholder'));
     }
 
     getSuggestions(query: string): AppCommand[] {
@@ -81,7 +83,7 @@ export class CommandPickerModal extends SuggestModal<AppCommand> {
 export class PluginPickerModal extends SuggestModal<{ id: string; count: number }> {
     constructor(app: App, private readonly onPick: (plugin: { id: string; count: number }) => void) {
         super(app);
-        this.setPlaceholder('Плагин (напр. rutypograph-ob, vaultline-obsidian)…');
+        this.setPlaceholder(t('pluginPicker.placeholder'));
     }
 
     getSuggestions(query: string): { id: string; count: number }[] {
@@ -92,7 +94,7 @@ export class PluginPickerModal extends SuggestModal<{ id: string; count: number 
 
     renderSuggestion(plugin: { id: string; count: number }, el: HTMLElement): void {
         el.createDiv({ text: plugin.id });
-        el.createDiv({ cls: 'vl-tools-item-hint', text: `команд: ${plugin.count}` });
+        el.createDiv({ cls: 'vl-tools-item-hint', text: t('pluginPicker.count', { count: plugin.count }) });
     }
 
     onChooseSuggestion(plugin: { id: string; count: number }): void {

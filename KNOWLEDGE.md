@@ -1,7 +1,8 @@
 # База знаний: плагин Obsidian «VL Tools» (`vl-tools`)
 
 > Документ для преемственности между сессиями. Держать в актуальном состоянии.
-> План: `docs/vl-tools-plan.md`.
+> План: `docs/vl-tools-plan.md` (исторический), `docs/vl-tools-new-plan.md`
+> (архитектура и требования к развитию).
 > Родственные: рендерер **`vl-markdown`** (`~/Документы/vlm`) — там теперь и
 > **авторинг VL-конструкций**; коллективный плагин **`vl-collab`**
 > (`~/Документы/obsidian-plugins/obsidian-vl-collab`).
@@ -28,8 +29,8 @@
 
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
-- **Версия:** `manifest.json` (**2.0.0**); minAppVersion 1.1.0
-- **Тесты ядра:** 123
+- **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
+- **Тесты ядра:** 113
 
 ## 2. Команды
 
@@ -37,9 +38,11 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 123 теста
+pnpm test            # node --test — 113 тестов
+pnpm run lint        # oxlint (correctness)
+pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
-pnpm run build       # esbuild → release/vl-tools/
+pnpm run build       # релизная сборка → release/vl-tools-v.<версия>/vl-tools/ + zip
 pnpm run deploy      # скопировать release/ в vault (по умолчанию ~/Документы/vline)
 ```
 
@@ -57,29 +60,54 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `normalize.ts` | типографика |
 | `snippets.ts` | `Snippet`, `parseSnippets`, `snippetToInsertable` |
 | `catalog.ts` | каталог **символов** (+ свои): `Insertable`, `allInsertables`, `filterInsertables`, `filterByCategory`, `applyInsertable`, `previewText` |
-| `colors.ts` | цвет по автору |
-| `config.ts` | vault-конфиг `_vl-tools.json` |
-| `review.ts` | редакционные примечания: `wrapReview`, `parseReviews`, `unwrapReviews` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
-| `presets.ts` | пресеты команд известных плагинов (`PRESETS`) |
-| `icons.ts` | иконки Lucide: `iconFor`, `CATEGORY_ICONS`, `ICON_CHOICES`, `RECENT_CATEGORY` |
-| `legacy.ts` | алиасы PasteTypo/Text2Table (`LEGACY_ALIASES`) |
+| `presets.ts` | пресеты команд известных плагинов (`PRESETS`, данные — `constants/presets.json`) |
+| `icons.ts` | иконки Lucide: `iconFor`, `CATEGORY_ICONS`, `ICON_CHOICES`, `RECENT_CATEGORY` (данные — `constants/icons.json`) |
+| `i18n/core.ts` | ядро локализации: словари, `t()`, `setLocale`/`getLocale`, выбор локали по коду языка |
+| `i18n/index.ts` | `detectLocale()` (Obsidian `getLanguage` + `navigator.language`), `resolveLocale()` |
 | `portable.ts` | экспорт/импорт настроек |
 | `util.ts` | `parseStringList`, `applyFavorites` |
 
+Данные-константы — в `src/constants/*.json` (`symbols.json` — каталог спецсимволов,
+`icons.json` — карты иконок, `presets.json` — пресеты). Локали — `locales/{ru,en}.json`
+(плоские ключи через точку, интерполяция `{name}`), вшиваются в `main.js`.
+
 С Obsidian API: `modal.ts` (палитра), `suggest-modal.ts`, `command-picker-modal.ts`,
-`file-picker-modal.ts`, `table-modal.ts`, `review-modal.ts`, `toolbar-action.ts`,
-`toolbar-view.ts`, `floating-toolbar.ts`, `settings.ts`, `main.ts`.
+`table-modal.ts`, `toolbar-action.ts`, `toolbar-view.ts`, `floating-toolbar.ts`,
+`settings.ts`, `main.ts`.
+
+**Модуль интеграции** (`src/integration/`) — ядро Фазы 2:
+
+| Модуль | Что |
+|---|---|
+| `handler.ts` | контракт `VlHandler`/`VlSubcommand` + `EditorContext` |
+| `context.ts` | `EditorContext` (редактор, выделение, файл), `createContext` |
+| `groups.ts` | группы обработчиков (`GROUPS`: symbols, clipboard, case, paragraph, blocks, templates, tables, review, view, config) |
+| `registry.ts` | `HandlerRegistry`: `register/get/list/byGroup` |
+| `commands.ts` | `registerHandlerCommands` — обработчики → команды Obsidian |
+| `builtin.ts` | `createBuiltinHandlers(plugin)` — встроенные обработчики |
+
+Команды `vl-tools:<command>` (и подкоманды `vl-tools:<command>-<sub>`, напр.
+`copy-markdown`) собираются реестром из обработчиков. Логика остаётся в
+методах плагина, а описания (команда, группа, иконка, доступность) — в
+`builtin.ts`.
+
+**Модель панели** (`src/toolbar/model.ts`, чистая, тестируется): `organizeActions`
+(избранное → скрытие групп → порядок → «Недавние»), `groupActions`, `matchesQuery`.
+Используется и панелью (`toolbar-view.ts`), и плавающим тулбаром
+(`floating-toolbar.ts`) — общий код вывода.
 
 ## 4. Что реализовано
 
-Команды: `insert` (палитра символов/сниппетов), `smart-action`, `no-break-selection`,
+Команды (объявлены обработчиками в `integration/builtin.ts`, регистрируются
+реестром): `insert` (палитра символов/сниппетов), `smart-action`,
+`no-break-selection`,
 `cleanup-special-symbols`, `create-table-from-selection`, `create-text-from-table`,
 `csv-to-table`, `escape-markdown`/`unescape-markdown`, `typographer`,
 `typographer-note`, `typographer-file`, `copy-*`, `add-review`/`remove-review`/
 `edit-review`, `open-toolbar`, `toggle-floating-toolbar`, `export-config`/
-`import-config`, `insert-snippet-*`, `legacy-*`,
+`import-config`, `insert-snippet-*`,
 `add-latest-vl-commands` (добавить команды `vl-markdown` в панель).
 
 Плюс контекстное меню редактора: умные действия, палитра, типографская чистка,
@@ -88,10 +116,15 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 **Панель и плавающий тулбар** (`toolbar-view.ts`/`floating-toolbar.ts`): кнопки из
 символов/сниппетов + **внешних команд** (через реестр Obsidian — там же команды
 `vl-markdown`), поиск, фильтр категорий, порядок групп (`categoryOrder`),
-«Недавние», избранное, следование за курсором. Иконки — Lucide (`icons.ts`).
+**видимость групп** (`hiddenToolbarGroups`), «Недавние», избранное, следование за
+курсором, **режим отображения** кнопок (`toolbarDisplay`: значок/подпись/оба).
+Вывод панели и плавающего тулбара идёт через общую модель (`toolbar/model.ts`).
+Иконки — Lucide (`icons.ts`); подсветка активного форматирования — `action.active`
+(заполняется обработчиками с `isActive`, по мере наполнения в Фазе 6).
 
-**Настройки** — разделы по функционалу (сворачиваемые): Примечания, Панель и
-команды, Символы, Сниппеты, Внешние команды, Дополнительно. Значения — из
+**Настройки** — **декларативные** (`getSettingDefinitions()`, Obsidian ≥ 1.13):
+язык интерфейса, Панель и команды, Символы, Сниппеты, Внешние команды,
+Дополнительно. Все строки — через `t()` из i18n. Значения — из
 списков/переключателей.
 
 ### 4.1. Связь с `vl-markdown`
@@ -109,8 +142,16 @@ VL-конструкции вставляются командами `vl-markdown
 
 ## 6. Сборка / CI
 
-- `build.js` → `release/vl-tools/`; `release/`, `.tmp/` — gitignore.
-- CI: `.github/workflows/ci.yml` → `pnpm run check`. Release: `release.yml` по тегу.
+- `build.js` (esbuild JS API + fflate) → версионированная раскладка:
+  `release/vl-tools-v.<версия>/vl-tools/{main.js, manifest.json, styles.css, versions.json}`
+  и рядом `release/vl-tools-v.<версия>.zip` (внутри — папка `vl-tools`).
+  `pnpm run dev` — без минификации и zip; `pnpm run build` — релиз.
+- `release/`, `.tmp/` — gitignore.
+- **Линт:** `oxlint` (`pnpm run lint`, `.oxlintrc.json`) + официальный
+  `eslint-plugin-obsidianmd` (`pnpm run lint:obsidian`, `eslint.config.mjs`).
+- **Node:** `.nvmrc` → 24.
+- CI: `.github/workflows/ci.yml` → `pnpm run check`. Release: `release.yml` по тегу
+  (берёт файлы из `release/vl-tools-v.<версия>/vl-tools/`).
 
 ## 7. Решения
 
@@ -120,6 +161,18 @@ VL-конструкции вставляются командами `vl-markdown
   утилиты (символы/таблицы/типографика/копирование/примечания), а не «только UI».
 - **Каталог `vl-tools` — только символы/сниппеты**; VL-каталог — в `vl-markdown`.
 - **Иконки — Lucide**; **избранное/порядок/«Недавние»** — настройки.
+- **i18n — по схеме `rutypograph-ob`/`vl-spell`:** строки в `locales/{ru,en}.json`,
+  доступ через `t()`; константы-данные — в `src/constants/*.json`; настройки —
+  декларативные (`getSettingDefinitions`, Obsidian ≥ 1.13). Данные-идентификаторы
+  категорий (`Спецсимволы`, `Внешние`…) остаются стабильными ключами (хранятся в
+  `categoryOrder`/иконках); перевод их подписей — на этапе реестра (Фаза 2/3).
+- **Команды — через обработчики (`VlHandler`) и реестр** (`integration/`): единый
+  контракт с `titleKey`/группой/иконкой/доступностью; id команд сохраняются
+  (`vl-tools:<command>`, подкоманды — `vl-tools:<command>-<sub>`). Логика — в
+  методах плагина, описания — в `builtin.ts`.
+- **Вывод панели/плавающего тулбара — через общую модель** (`toolbar/model.ts`):
+  организация (порядок/видимость/избранное/«Недавние») и группировка. Модель
+  чистая и покрыта тестами.
 - **Блочные записи** — минимум git-диффа.
 
 ## 8. Что осталось
@@ -136,11 +189,16 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-24 | Релиз **1.0.0** (`RUV64/vl-tools`). |
 | 2026-12-25 | **Миграция:** VL-конструкции (каталог, палитра, мастера, снятие разметки, VL-действия) → `vl-markdown/src/author/`; `vl-tools` = утилиты + тулбар; кнопка добавления команд `vl-markdown`. Тесты: 135 → 123. Версия **1.1.0**. |
 | 2026-12-26 | **Авторство примечаний** `span.vl-review` перенесено в `vl-collab`; здесь остались только общие утилиты и тулбар. Удалены `review*`/`colors`/`config`/`file-picker-modal`. Тесты: 123 → 98. Версия **2.0.0**. |
+| 2026-12-26 | Убраны костыли обратной совместимости: модуль `legacy.ts` и команды-алиасы старых плагинов. Релиз раскладывается версионированно: `release/vl-tools-v.<версия>/vl-tools/` + `release/vl-tools-v.<версия>.zip`. |
+| 2026-12-26 | **Фаза 1 (фундамент):** i18n (`locales/{ru,en}.json` + `src/i18n`, настройка «Язык», `t()` во всём UI), константы-данные в `src/constants/*.json`, настройки переведены на **декларативные** `getSettingDefinitions()`. Тесты: 98 → 106. |
+| 2026-12-26 | **Линт:** `oxlint` + `eslint-plugin-obsidianmd` (по образцу `rutyp`/`vl-spell`); `.oxlintrc.json`, `eslint.config.mjs`, `.nvmrc`; исправлены реальные замечания. |
+| 2026-12-26 | **Фаза 2 (ядро + реестр):** `src/integration/` — контракт `VlHandler`/`EditorContext`, `HandlerRegistry`, группы, регистрация команд, `createBuiltinHandlers`; команды собраны через реестр без смены id/поведения. Тесты 106. |
+| 2026-12-26 | **Фаза 3 (тулбар):** `src/toolbar/model.ts` (организация/группировка, чистая, общая для панели и плавающего тулбара), **видимость групп** (`hiddenToolbarGroups`), **режим отображения** кнопок (`toolbarDisplay`), подсветка через `action.active`. Тесты 106 → 113. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 98.
+  (`gh`). Версия 2.0.0; тесты 113.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

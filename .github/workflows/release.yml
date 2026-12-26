@@ -43,9 +43,9 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
-          # Только файлы, которые ставит Obsidian.
+          # Только файлы, которые ставит Obsidian (из версионированной папки).
           fail_on_unmatched_files: true
           files: |
-            release/vl-tools/main.js
-            release/vl-tools/manifest.json
-            release/vl-tools/styles.css
+            release/vl-tools-v.${{ github.ref_name }}/vl-tools/main.js
+            release/vl-tools-v.${{ github.ref_name }}/vl-tools/manifest.json
+            release/vl-tools-v.${{ github.ref_name }}/vl-tools/styles.css

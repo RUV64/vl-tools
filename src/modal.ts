@@ -1,9 +1,7 @@
 import { App, Modal, setIcon } from 'obsidian';
 
 import { filterInsertables, Insertable, previewText } from './catalog';
-
-/** Заголовок палитры и название команды. */
-export const INSERT_PALETTE_TITLE = 'VL Tools: вставка';
+import { t } from './i18n';
 
 /**
  * Палитра вставки: поиск по каталогу (символы и конструкции) с группировкой
@@ -17,7 +15,7 @@ export class InsertPaletteModal extends Modal {
         app: App,
         private readonly items: Insertable[],
         private readonly onPick: (item: Insertable) => void,
-        private readonly title: string = INSERT_PALETTE_TITLE,
+        private readonly title: string = t('modal.insertTitle'),
         private readonly selection = '',
         private readonly favoriteIds: Set<string> = new Set(),
         private readonly onToggleFavorite?: (id: string) => void,
@@ -32,7 +30,7 @@ export class InsertPaletteModal extends Modal {
         const input = this.contentEl.createEl('input', {
             type: 'search',
             cls: 'vl-tools-search',
-            placeholder: 'Поиск: символ или конструкция…',
+            placeholder: t('modal.insertSearch'),
         });
         input.addEventListener('input', () => {
             this.query = input.value;
@@ -49,7 +47,7 @@ export class InsertPaletteModal extends Modal {
         const items = filterInsertables(this.query, this.items);
 
         if (items.length === 0) {
-            this.listEl.createDiv({ cls: 'vl-tools-empty', text: 'Ничего не найдено' });
+            this.listEl.createDiv({ cls: 'vl-tools-empty', text: t('common.notFound') });
             return;
         }
 
@@ -72,7 +70,7 @@ export class InsertPaletteModal extends Modal {
             const star = row.createEl('button', { cls: 'vl-tools-item-star' });
             setIcon(star, 'star');
             star.toggleClass('is-favorite', isFavorite);
-            star.setAttribute('aria-label', isFavorite ? 'Убрать из избранного' : 'В избранное');
+            star.setAttribute('aria-label', isFavorite ? t('modal.favoriteRemove') : t('modal.favoriteAdd'));
             star.addEventListener('click', (event) => {
                 event.stopPropagation();
                 isFavorite = !isFavorite;

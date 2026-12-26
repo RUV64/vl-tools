@@ -1,5 +1,6 @@
 import { App, SuggestModal } from 'obsidian';
 
+import { t } from './i18n';
 import type { Suggestion } from './recognize';
 
 /** Модал выбора действия из предложенных для выделения. */
@@ -10,7 +11,7 @@ export class ActionSuggestModal extends SuggestModal<Suggestion> {
         private readonly onPick: (suggestion: Suggestion) => void,
     ) {
         super(app);
-        this.setPlaceholder('VL Tools: действие для выделения…');
+        this.setPlaceholder(t('suggest.placeholder'));
     }
 
     getSuggestions(query: string): Suggestion[] {

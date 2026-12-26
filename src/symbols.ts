@@ -1,3 +1,5 @@
+import symbolsData from './constants/symbols.json';
+
 /** Формат вставки символа: «сырой» Unicode или HTML-запись. */
 export type InsertFormat = 'unicode' | 'html';
 
@@ -15,57 +17,8 @@ export interface SpecialSymbol {
     html: string;
 }
 
-/** Каталог поддерживаемых спецсимволов. */
-export const SPECIAL_SYMBOLS: SpecialSymbol[] = [
-    {
-        id: 'line-break',
-        label: 'Разрыв строки',
-        hint: 'U+000A, <br>',
-        unicode: '\n',
-        html: '<br>',
-    },
-    {
-        id: 'page-break',
-        label: 'Разрыв страницы',
-        hint: '<div style="page-break-after: always;"></div>',
-        html: '<div style="page-break-after: always;"></div>',
-    },
-    {
-        id: 'nbsp',
-        label: 'Неразрывный пробел',
-        hint: 'U+00A0, &nbsp;',
-        unicode: '\u00A0',
-        html: '&nbsp;',
-    },
-    {
-        id: 'nb-hyphen',
-        label: 'Неразрывный перенос',
-        hint: 'U+2011, &#8209;',
-        unicode: '\u2011',
-        html: '&#8209;',
-    },
-    {
-        id: 'soft-hyphen',
-        label: 'Перенос',
-        hint: 'U+00AD, &shy;',
-        unicode: '\u00AD',
-        html: '&shy;',
-    },
-    {
-        id: 'nnbsp',
-        label: 'Узкий неразрывный пробел',
-        hint: 'U+202F, &#8239;',
-        unicode: '\u202F',
-        html: '&#8239;',
-    },
-    {
-        id: 'word-joiner',
-        label: 'Соединитель',
-        hint: 'U+2060, &NoBreak;',
-        unicode: '\u2060',
-        html: '&NoBreak;',
-    },
-];
+/** Каталог поддерживаемых спецсимволов (`constants/symbols.json`). */
+export const SPECIAL_SYMBOLS: SpecialSymbol[] = symbolsData;
 
 /** Форматы, применимые к символу (для разрыва страницы — только HTML). */
 export function availableFormats(symbol: SpecialSymbol): InsertFormat[] {

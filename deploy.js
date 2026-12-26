@@ -1,8 +1,21 @@
+#!/usr/bin/env node
+/**
+ * Деплой собранного плагина в vault Obsidian.
+ *
+ * Берёт release/vl-tools-v.<version>/vl-tools/ (main.js, manifest.json,
+ * styles.css, versions.json) и копирует в <vault>/.obsidian/plugins/vl-tools/.
+ *
+ * Путь к vault:
+ *   1. Первый аргумент: `pnpm run deploy -- /путь/к/vault`.
+ *   2. Переменная окружения OBSIDIAN_VAULT.
+ *   3. Дефолт: ~/Документы/vline.
+ */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const releaseDir = path.join(__dirname, 'release', 'vl-tools');
+const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
+const releaseDir = path.join(__dirname, 'release', `vl-tools-v.${manifest.version}`, 'vl-tools');
 const vaultArg = process.argv[2] || process.env.OBSIDIAN_VAULT;
 const vault = vaultArg
     ? path.resolve(vaultArg)

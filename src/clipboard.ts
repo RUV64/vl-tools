@@ -6,16 +6,23 @@
  * буфером обмена — в `main.ts`.
  */
 
+import { t } from './i18n/core';
+
 /** Форма, в которой текст кладётся в буфер. */
 export type CopyFormat = 'markdown' | 'plain' | 'html' | 'inline-code';
 
-/** Названия форм для интерфейса. */
-export const COPY_FORMAT_LABELS: Record<CopyFormat, string> = {
-    markdown: 'Markdown',
-    plain: 'обычный текст',
-    html: 'HTML',
-    'inline-code': 'инлайн-код',
+/** Ключ i18n для формы копирования. */
+const COPY_FORMAT_KEYS: Record<CopyFormat, string> = {
+    markdown: 'copyFormats.markdown',
+    plain: 'copyFormats.plain',
+    html: 'copyFormats.html',
+    'inline-code': 'copyFormats.inlineCode',
 };
+
+/** Название формы для интерфейса (локализовано). */
+export function copyFormatLabel(format: CopyFormat): string {
+    return t(COPY_FORMAT_KEYS[format]);
+}
 
 /** Экранирует HTML-спецсимволы (`&`, `<`, `>`) — для вставки «как HTML». */
 export function escapeHtml(text: string): string {

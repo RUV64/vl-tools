@@ -1,0 +1,29 @@
+[
+    {
+        "id": "rutypograph",
+        "label": "Типографика — ruTypographOB",
+        "plugin": "rutypograph-ob",
+        "commands": [
+            "apply-typography",
+            "apply-hyphens",
+            "apply-hyphens-and-typography",
+            "remove-all-typography",
+            "toggle-live-mode",
+            "typograph-check"
+        ]
+    },
+    {
+        "id": "vaultline",
+        "label": "Экспорт — VaultLine",
+        "plugin": "vaultline-obsidian",
+        "commands": [
+            "export-note-default",
+            "export-tree-default",
+            "export-note-select",
+            "export-tree-select",
+            "preset-espd",
+            "preset-site",
+            "server-build-target"
+        ]
+    }
+]

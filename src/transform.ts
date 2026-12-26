@@ -53,7 +53,7 @@ export function csvToTable(text: string, delim = ',', hasHeader = false): string
     if (rows.length === 0) return '';
 
     const columns = Math.max(1, ...rows.map((row) => row.length));
-    const flat = rows.flatMap((row) => [...row, ...new Array<string>(columns - row.length).fill('')]);
+    const flat = rows.flatMap((row) => [...row, ...Array.from({ length: columns - row.length }, () => '')]);
     return buildTable(flat, { columns, hasHeader });
 }
 

@@ -102,7 +102,7 @@ export function buildTable(cells: string[], options: TableOptions): string {
     const rows = Math.max(1, Math.ceil(cells.length / columns));
 
     const grid: string[][] = Array.from({ length: rows }, () =>
-        new Array<string>(columns).fill(''),
+        Array.from({ length: columns }, () => ''),
     );
 
     cells.forEach((cell, index) => {
@@ -112,11 +112,11 @@ export function buildTable(cells: string[], options: TableOptions): string {
     });
 
     const formatRow = (row: string[]): string => `| ${row.join(' | ')} |`;
-    const separator = `| ${new Array<string>(columns).fill('---').join(' | ')} |`;
+    const separator = `| ${Array.from({ length: columns }, () => '---').join(' | ')} |`;
 
     if (!options.hasHeader) {
         // Markdown-таблица обязана иметь строку заголовка — оставляем её пустой.
-        const emptyHeader = new Array<string>(columns).fill('');
+        const emptyHeader = Array.from({ length: columns }, () => '');
         return [formatRow(emptyHeader), separator, ...grid.map(formatRow)].join('\n');
     }
 
@@ -175,7 +175,7 @@ export function tableToLines(text: string): string[] {
     const width = Math.max(...rows.map((row) => row.length));
     const pad = (row: string[]): string[] => [
         ...row,
-        ...new Array<string>(Math.max(0, width - row.length)).fill(''),
+        ...Array.from({ length: Math.max(0, width - row.length) }, () => ''),
     ];
 
     const headerCells = headerRows.flatMap(pad);

@@ -135,6 +135,10 @@
     font-size: var(--font-ui-smaller);
 }
 
+.vl-tools-action--icons {
+    padding: 0.15em 0.35em;
+}
+
 .vl-tools-action-icon {
     display: inline-flex;
 }

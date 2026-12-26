@@ -1,19 +1,21 @@
 import { App, Modal, Notice, Setting } from 'obsidian';
 
+import { t } from './i18n';
 import { ConversionOptions } from './table';
 
 interface SeparatorChoice {
     id: string;
-    label: string;
+    /** i18n-ключ подписи. */
+    labelKey: string;
 }
 
 /** Варианты разделителя значений во входном тексте. */
 const SEPARATOR_CHOICES: SeparatorChoice[] = [
-    { id: 'paragraph', label: 'Знак абзаца' },
-    { id: 'comma', label: 'Запятая' },
-    { id: 'semicolon', label: 'Точка с запятой' },
-    { id: 'tab', label: 'Знак табуляции' },
-    { id: 'custom', label: 'Другой' },
+    { id: 'paragraph', labelKey: 'table.sep.paragraph' },
+    { id: 'comma', labelKey: 'table.sep.comma' },
+    { id: 'semicolon', labelKey: 'table.sep.semicolon' },
+    { id: 'tab', labelKey: 'table.sep.tab' },
+    { id: 'custom', labelKey: 'table.sep.custom' },
 ];
 
 /**
@@ -41,18 +43,18 @@ export class TableOptionsModal extends Modal {
     }
 
     onOpen(): void {
-        this.titleEl.setText('Создать таблицу из выделения');
+        this.titleEl.setText(t('table.title'));
 
         const { contentEl } = this;
-        contentEl.addClass('text2table-modal');
+        contentEl.addClass('vl-table-modal');
 
         this.renderColumns(contentEl);
-        this.rowsEl = contentEl.createDiv({ cls: 'text2table-rows' });
+        this.rowsEl = contentEl.createDiv({ cls: 'vl-table-rows' });
         this.renderSeparators(contentEl);
 
         new Setting(contentEl)
-            .setName('Заголовки')
-            .setDesc('Считать первую строку заголовком таблицы')
+            .setName(t('table.header.name'))
+            .setDesc(t('table.header.desc'))
             .addToggle((toggle) =>
                 toggle.setValue(this.hasHeader).onChange((value) => {
                     this.hasHeader = value;
@@ -60,8 +62,8 @@ export class TableOptionsModal extends Modal {
             );
 
         new Setting(contentEl)
-            .addButton((button) => button.setButtonText('Создать').setCta().onClick(() => this.submit()))
-            .addButton((button) => button.setButtonText('Отмена').onClick(() => this.close()));
+            .addButton((button) => button.setButtonText(t('table.create')).setCta().onClick(() => this.submit()))
+            .addButton((button) => button.setButtonText(t('table.cancel')).onClick(() => this.close()));
 
         this.updateRows();
     }
@@ -84,13 +86,13 @@ export class TableOptionsModal extends Modal {
 
     private renderColumns(contentEl: HTMLElement): void {
         const setting = new Setting(contentEl)
-            .setName('Число столбцов')
-            .setDesc('Выберите стрелочками вверх-вниз');
+            .setName(t('table.columns.name'))
+            .setDesc(t('table.columns.desc'));
         const control = setting.controlEl;
 
         const input = control.createEl('input', {
             type: 'text',
-            cls: 'text2table-number',
+            cls: 'vl-table-number',
             attr: { inputmode: 'numeric' },
         });
         input.value = String(this.columns);
@@ -124,13 +126,13 @@ export class TableOptionsModal extends Modal {
 
         const stepUp = control.createEl('button', {
             text: '▲',
-            cls: 'text2table-step',
-            attr: { 'aria-label': 'Увеличить' },
+            cls: 'vl-table-step',
+            attr: { 'aria-label': t('table.stepUp') },
         });
         const stepDown = control.createEl('button', {
             text: '▼',
-            cls: 'text2table-step',
-            attr: { 'aria-label': 'Уменьшить' },
+            cls: 'vl-table-step',
+            attr: { 'aria-label': t('table.stepDown') },
         });
         stepUp.addEventListener('click', (event) => {
             event.preventDefault();
@@ -146,14 +148,14 @@ export class TableOptionsModal extends Modal {
 
     private renderSeparators(contentEl: HTMLElement): void {
         const setting = new Setting(contentEl)
-            .setName('Разделитель')
-            .setDesc('Чем разделены значения в выделенном тексте');
-        const group = setting.controlEl.createDiv({ cls: 'text2table-separators' });
+            .setName(t('table.separator.name'))
+            .setDesc(t('table.separator.desc'));
+        const group = setting.controlEl.createDiv({ cls: 'vl-table-separators' });
 
         for (const choice of SEPARATOR_CHOICES) {
-            const label = group.createEl('label', { cls: 'text2table-radio' });
+            const label = group.createEl('label', { cls: 'vl-table-radio' });
             const radio = label.createEl('input', { type: 'radio', value: choice.id });
-            radio.name = 'text2table-separator';
+            radio.name = 'vl-table-separator';
             radio.checked = this.separatorId === choice.id;
             radio.addEventListener('change', () => {
                 if (!radio.checked) return;
@@ -161,13 +163,13 @@ export class TableOptionsModal extends Modal {
                 this.updateRows();
             });
             this.radios.set(choice.id, radio);
-            label.createSpan({ text: choice.label });
+            label.createSpan({ text: t(choice.labelKey) });
 
             if (choice.id === 'custom') {
                 const custom = label.createEl('input', {
                     type: 'text',
-                    cls: 'text2table-custom',
-                    placeholder: 'свой символ',
+                    cls: 'vl-table-custom',
+                    placeholder: t('table.customPlaceholder'),
                 });
                 custom.value = this.customSeparator;
                 custom.addEventListener('input', () => {
@@ -193,12 +195,12 @@ export class TableOptionsModal extends Modal {
     private updateRows(): void {
         const cells = this.countCells(this.separator);
         const rows = cells === 0 ? 0 : Math.ceil(cells / this.columns);
-        this.rowsEl.setText(`Число строк: ${rows}`);
+        this.rowsEl.setText(t('table.rows', { count: rows }));
     }
 
     private submit(): void {
         if (!Number.isFinite(this.columns) || this.columns < 1) {
-            new Notice('Число столбцов должно быть не меньше 1.');
+            new Notice(t('table.columnsError'));
             return;
         }
         this.onSubmit({ columns: this.columns, hasHeader: this.hasHeader, separator: this.separator });

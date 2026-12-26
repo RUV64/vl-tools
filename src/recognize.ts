@@ -5,6 +5,7 @@
  * Функции чистые (`string → Suggestion[]`), тестируются без Obsidian.
  */
 
+import { t } from './i18n/core';
 import { csvToTable, linesToTable } from './transform';
 
 /** Предлагаемое действие: подпись и чистое преобразование выделения. */
@@ -52,14 +53,14 @@ export function suggestions(text: string): Suggestion[] {
     if (token && URL_RE.test(token)) {
         out.push({
             id: 'url-autolink',
-            label: 'Автоссылка',
-            hint: '<url>',
+            label: t('recognize.urlAutolink'),
+            hint: t('recognize.urlAutolink.hint'),
             apply: (sel) => `<${sel.trim()}>`,
         });
         out.push({
             id: 'url-link',
-            label: 'Ссылка',
-            hint: '[текст](url)',
+            label: t('recognize.urlLink'),
+            hint: t('recognize.urlLink.hint'),
             apply: (sel) => `[${sel.trim()}](${sel.trim()})`,
         });
     }
@@ -68,8 +69,8 @@ export function suggestions(text: string): Suggestion[] {
     if (delimiter) {
         out.push({
             id: 'csv-table',
-            label: 'Таблица из CSV',
-            hint: `разделитель «${delimiter === '\t' ? 'таб' : delimiter}»`,
+            label: t('recognize.csvTable'),
+            hint: t('recognize.csvTable.hint', { delimiter: delimiter === '\t' ? t('recognize.tab') : delimiter }),
             apply: (sel) => csvToTable(sel, detectDelimiter(sel) ?? delimiter, false),
         });
     }
@@ -77,8 +78,8 @@ export function suggestions(text: string): Suggestion[] {
     if (LIST_RE.test(text)) {
         out.push({
             id: 'list-table',
-            label: 'Список → таблица',
-            hint: 'в 2 колонки',
+            label: t('recognize.listTable'),
+            hint: t('recognize.listTable.hint'),
             apply: (sel) =>
                 linesToTable(
                     sel.replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+/gm, ''),

@@ -10,6 +10,10 @@ VL-конструкции (директивы, роли, метки, подст�
 
 Состояние и решения — `KNOWLEDGE.md`; план — `docs/vl-tools-plan.md`.
 
+## Требования
+
+- Obsidian **1.13.0** или новее. Версии ниже не поддерживаются.
+
 ## Возможности
 
 - **Спецсимволы** (перенос PasteTypo): разрыв строки/страницы, неразрывные
@@ -44,9 +48,16 @@ VL-конструкции (директивы, роли, метки, подст�
 
 ## Установка
 
-Скопируйте содержимое `release/vl-tools/` (`main.js`, `manifest.json`,
-`styles.css`) в папку `<vault>/.obsidian/plugins/vl-tools/` и включите плагин в
-разделе **Настройки → Сторонние плагины**.
+Готовый релиз лежит в `release/`:
+
+```
+release/vl-tools-v.<версия>/vl-tools/   # main.js, manifest.json, styles.css, versions.json
+release/vl-tools-v.<версия>.zip          # то же содержимое (внутри — папка vl-tools)
+```
+
+Скопируйте содержимое `release/vl-tools-v.<версия>/vl-tools/` (`main.js`,
+`manifest.json`, `styles.css`) в папку `<vault>/.obsidian/plugins/vl-tools/`
+и включите плагин в разделе **Настройки → Сторонние плагины**.
 
 Скрипт `pnpm run deploy` делает это автоматически. По умолчанию он ищет vault
 по пути `~/Документы/vline`; путь можно передать аргументом или через
@@ -56,27 +67,12 @@ VL-конструкции (директивы, роли, метки, подст�
 pnpm run deploy -- /путь/к/vault
 ```
 
-## Миграция с PasteTypo / Text2Table
-
-Оба плагина поглощены `vl-tools`. Полный id команды в Obsidian — `<id плагина>:<id>`,
-поэтому прежние хоткеи (`pastetypo:*`, `text2table:*`) сами не переносятся.
-Включите в настройках **«Команды-алиасы старых плагинов»** — появятся команды
-`PasteTypo: …` / `Text2Table: …` с прежним смыслом; повесьте на них хоткеи.
-
-| Старый плагин | Команда | Смысл в `vl-tools` |
-|---|---|---|
-| PasteTypo | `insert-special-symbol` | «Открыть палитру вставки» |
-| PasteTypo | `no-break-selection` | «Запрет переноса для выделенного» |
-| PasteTypo | `cleanup-special-symbols` | «Очистка спецсимволов в выбранном» |
-| Text2Table | `create-table-from-selection` | «Таблица из выделения» |
-| Text2Table | `create-text-from-table` | «Таблица → текст» |
-
 ## Разработка
 
 ```bash
 pnpm install       # установить зависимости
-pnpm run dev       # сборка в режиме наблюдения
-pnpm run build     # продакшн-сборка в release/vl-tools
+pnpm run dev       # dev-сборка в release/vl-tools-v.<версия>/vl-tools/
+pnpm run build     # релизная сборка (+ минификация, + zip)
 pnpm run typecheck # проверка типов
 pnpm test          # модульные тесты ядра (символы, таблицы, каталог, трансформеры, распознавание, сниппеты)
 ```

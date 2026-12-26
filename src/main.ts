@@ -8,13 +8,16 @@ import {
     Insertable,
     parseCustomSymbols,
 } from './catalog';
-import { COPY_FORMAT_LABELS, CopyFormat, formatCopy } from './clipboard';
+import { copyFormatLabel, CopyFormat, formatCopy } from './clipboard';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
-import { aliasCommandId, aliasCommandName, LEGACY_ALIASES } from './legacy';
-import { INSERT_PALETTE_TITLE, InsertPaletteModal } from './modal';
+import { resolveLocale, setLocale, t } from './i18n';
+import { createBuiltinHandlers } from './integration/builtin';
+import { registerHandlerCommands } from './integration/commands';
+import { HandlerRegistry } from './integration/registry';
+import { InsertPaletteModal } from './modal';
 import { typographer } from './normalize';
 import { EXPORT_PATH, parsePortable, serializePortable } from './portable';
 import { menuSuggestions, suggestions } from './recognize';
@@ -24,8 +27,8 @@ import { cleanupSpecialSymbols, wrapNoBreak } from './symbols';
 import { ActionSuggestModal } from './suggest-modal';
 import { type ToolbarAction } from './toolbar-action';
 import { VL_TOOLS_TOOLBAR_VIEW, VlToolsToolbarView } from './toolbar-view';
-import { applyFavorites, parseStringList } from './util';
-import { csvToTable, escapeMarkdown, unescapeMarkdown } from './transform';
+import { parseStringList } from './util';
+import { organizeActions } from './toolbar/model';
 import {
     buildTable,
     ConversionOptions,
@@ -38,154 +41,36 @@ import { TableOptionsModal } from './table-modal';
 /**
  * VL Tools — **общие утилиты редактора + универсальный тулбар**: спецсимволы
  * (перенос PasteTypo), текст↔таблица (перенос Text2Table), типографская чистка,
- * копирование в формах, редакционные примечания.
+ * копирование в формах, сниппеты, блочные записи.
  *
- * VL-конструкции (директивы, роли, метки, подстановки, мастера) вынесены в
- * рендерер **`vl-markdown`** (`src/author/`); тулбар показывает их команды через
- * реестр команд Obsidian (как внешние). См. `KNOWLEDGE.md`.
+ * Команды описываются **обработчиками** (`integration/builtin.ts`), а реестр
+ * (`integration/registry.ts`) превращает их в команды Obsidian. Тулбар и
+ * контекстное меню — надстройки над тем же реестром. VL-конструкции (директивы,
+ * роли, метки, подстановки, мастера) вынесены в рендерер **`vl-markdown`**
+ * (`src/author/`). См. `KNOWLEDGE.md`.
  */
 export default class VlToolsPlugin extends Plugin {
     settings!: VlToolsSettings;
-    private registeredCommandIds = new Set<string>();
+    /** Реестр обработчиков (команды, тулбар, контекстное меню). */
+    registry!: HandlerRegistry;
     private floatingToolbar: FloatingToolbar | null = null;
 
     async onload(): Promise<void> {
         await this.loadSettings();
         this.addSettingTab(new VlToolsSettingTab(this.app, this));
 
-        this.addCommand({
-            id: 'insert',
-            name: 'Вставить символ или сниппет',
-            editorCallback: (editor: Editor) => this.openPalette(editor),
-        });
-
-        this.addCommand({
-            id: 'smart-action',
-            name: 'Умное действие по выделению',
-            editorCheckCallback: (checking: boolean, editor: Editor) =>
-                this.withSelection(checking, editor, () => this.smartAction(editor)),
-        });
-
-        this.addCommand({
-            id: 'no-break-selection',
-            name: 'Запрет переноса для выделенного',
-            editorCheckCallback: (checking: boolean, editor: Editor) =>
-                this.withSelection(checking, editor, () => this.noBreak(editor)),
-        });
-
-        this.addCommand({
-            id: 'cleanup-special-symbols',
-            name: 'Очистка спецсимволов в выбранном',
-            editorCheckCallback: (checking: boolean, editor: Editor) =>
-                this.withSelection(checking, editor, () => this.cleanup(editor)),
-        });
-
-        this.addCommand({
-            id: 'create-table-from-selection',
-            name: 'Таблица из выделения',
-            editorCallback: (editor: Editor) => this.createTable(editor),
-        });
-
-        this.addCommand({
-            id: 'create-text-from-table',
-            name: 'Таблица → текст',
-            editorCallback: (editor: Editor) => this.tableToText(editor),
-        });
-
-        this.addCommand({
-            id: 'csv-to-table',
-            name: 'CSV → таблица',
-            editorCallback: (editor: Editor) =>
-                this.transform(editor, (text) => csvToTable(text, ',', false), 'CSV → таблица'),
-        });
-
-        this.addCommand({
-            id: 'escape-markdown',
-            name: 'Экранировать Markdown',
-            editorCallback: (editor: Editor) => this.transform(editor, escapeMarkdown, 'экранировано'),
-        });
-
-        this.addCommand({
-            id: 'unescape-markdown',
-            name: 'Снять экранирование Markdown',
-            editorCallback: (editor: Editor) =>
-                this.transform(editor, unescapeMarkdown, 'экранирование снято'),
-        });
-
-        this.addCommand({
-            id: 'typographer',
-            name: 'Типографская чистка',
-            editorCallback: (editor: Editor) =>
-                this.transform(editor, typographer, 'типографская чистка'),
-        });
-
-        this.addCommand({
-            id: 'typographer-note',
-            name: 'Типографская чистка заметки (блочно)',
-            editorCallback: (editor: Editor) =>
-                this.applyBlockTransform(editor, typographer, 'типографская чистка'),
-        });
-
-        this.addCommand({
-            id: 'typographer-file',
-            name: 'Типографская чистка файла (vault, блочно)',
-            callback: () => void this.applyBlockTransformToFile(),
-        });
-
-        this.addCommand({
-            id: 'export-config',
-            name: 'Экспорт настроек (сниппеты, команды, избранное)',
-            callback: () => void this.exportConfig(),
-        });
-
-        this.addCommand({
-            id: 'import-config',
-            name: 'Импорт настроек (сниппеты, команды, избранное)',
-            callback: () => void this.importConfig(),
-        });
-
-        for (const format of ['markdown', 'plain', 'html', 'inline-code'] as CopyFormat[]) {
-            this.addCommand({
-                id: `copy-${format}`,
-                name: `Копировать как ${COPY_FORMAT_LABELS[format]}`,
-                editorCheckCallback: (checking: boolean, editor: Editor) =>
-                    this.withSelection(checking, editor, () => void this.copy(editor, format)),
-            });
-        }
-
-        for (const snippet of this.settings.snippets) {
-            this.addCommand({
-                id: `insert-snippet-${snippet.id}`,
-                name: `Вставить сниппет: ${snippet.name}`,
-                editorCallback: (editor: Editor) => this.insert(editor, snippetToInsertable(snippet)),
-            });
-        }
+        // Обработчики → команды Obsidian (`vl-tools:<command>`).
+        this.registry = new HandlerRegistry();
+        for (const handler of createBuiltinHandlers(this)) this.registry.register(handler);
+        registerHandlerCommands(this, this.registry.list());
 
         this.registerView(VL_TOOLS_TOOLBAR_VIEW, (leaf) => new VlToolsToolbarView(leaf, this));
-        this.addRibbonIcon('wand-2', 'VL Tools: панель', () => void this.activateToolbar());
-        this.addCommand({
-            id: 'open-toolbar',
-            name: 'Открыть панель вставки',
-            callback: () => void this.activateToolbar(),
-        });
+        this.addRibbonIcon('wand-2', t('ribbon.toolbar'), () => void this.activateToolbar());
 
-        this.floatingToolbar = new FloatingToolbar(this.app, this);
-        this.addRibbonIcon('grip-horizontal', 'VL Tools: плавающий тулбар', () =>
+        this.floatingToolbar = new FloatingToolbar(this);
+        this.addRibbonIcon('grip-horizontal', t('ribbon.floating'), () =>
             this.floatingToolbar?.toggle(),
         );
-        this.addCommand({
-            id: 'toggle-floating-toolbar',
-            name: 'Плавающий тулбар: показать/скрыть',
-            callback: () => this.floatingToolbar?.toggle(),
-        });
-
-        this.addCommand({
-            id: 'add-latest-vl-commands',
-            name: 'Добавить команды вставки VL (vl-markdown) в панель',
-            callback: () => this.addVlMarkdownCommands(),
-        });
-
-        if (this.settings.legacyAliasCommands) this.registerLegacyAliases();
 
         if (this.settings.toolbarOpenOnStartup) {
             this.app.workspace.onLayoutReady(() => void this.activateToolbar());
@@ -217,34 +102,32 @@ export default class VlToolsPlugin extends Plugin {
         this.settings.categoryOrder = parseStringList(data?.categoryOrder);
         this.settings.favorites = parseStringList(data?.favorites);
         this.settings.customSymbols = parseCustomSymbols(data?.customSymbols);
+        this.settings.hiddenToolbarGroups = parseStringList(data?.hiddenToolbarGroups);
         const position = data?.floatingPosition as { x?: unknown; y?: unknown } | undefined;
         this.settings.floatingPosition =
             position && Number.isFinite(Number(position.x)) && Number.isFinite(Number(position.y))
                 ? { x: Number(position.x), y: Number(position.y) }
                 : null;
+        this.refreshLocale();
+    }
+
+    /** Применяет сохранённый язык интерфейса (после смены в настройках). */
+    refreshLocale(): void {
+        setLocale(resolveLocale(this.settings.language));
     }
 
     async saveSettings(): Promise<void> {
         await this.saveData(this.settings);
     }
 
-    /**
-     * Общий каркас команд, работающих с выделением: команда доступна только
-     * при непустом выделении, а действие выполняется вне проверки.
-     */
-    private withSelection(checking: boolean, editor: Editor, action: () => void): boolean {
-        if (!editor.getSelection()) return false;
-        if (!checking) action();
-        return true;
-    }
-
-    private openPalette(editor: Editor): void {
+    /** Открывает палитру вставки для редактора. */
+    openPalette(editor: Editor): void {
         const items = this.getToolbarItems();
         new InsertPaletteModal(
             this.app,
             items,
             (item: Insertable) => this.insert(editor, item),
-            INSERT_PALETTE_TITLE,
+            t('modal.insertTitle'),
             editor.getSelection(),
             new Set(this.settings.favorites),
             (id) => void this.toggleFavorite(id),
@@ -252,27 +135,27 @@ export default class VlToolsPlugin extends Plugin {
     }
 
     /** Предлагает действия, подходящие выделенному тексту. */
-    private smartAction(editor: Editor): void {
+    smartAction(editor: Editor): void {
         const selection = editor.getSelection();
         const items = suggestions(selection);
         if (items.length === 0) {
-            new Notice('VL Tools: подходящих действий не найдено.');
+            new Notice(t('notice.smartNone'));
             return;
         }
         new ActionSuggestModal(this.app, items, (suggestion) => {
             editor.replaceSelection(suggestion.apply(selection));
-            new Notice(`VL Tools: ${suggestion.label}.`);
+            new Notice(t('notice.smartDone', { label: suggestion.label }));
         }).open();
     }
 
     /** Вставляет элемент в курсор / вокруг выделения и ставит курсор. */
-    private insert(editor: Editor, item: Insertable): void {
+    insert(editor: Editor, item: Insertable): void {
         const { text, cursorOffset } = applyInsertable(item, editor.getSelection());
         const from = editor.getCursor('from');
         editor.replaceSelection(text);
         editor.setCursor(editor.offsetToPos(editor.posToOffset(from) + cursorOffset));
         this.rememberRecent(`insert:${item.id}`);
-        new Notice(`VL Tools: вставлено — ${item.label}.`);
+        new Notice(t('notice.inserted', { label: item.label }));
     }
 
     /** Элементы `vl-tools`: спецсимволы (+ свои) и сниппеты. */
@@ -308,18 +191,15 @@ export default class VlToolsPlugin extends Plugin {
             });
         }
 
-        const visible = applyFavorites(actions, this.settings.favorites, this.settings.toolbarOnlyFavorites);
-        const order = this.getToolbarCategories();
-        const sorted = [...visible].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
-
-        const byId = new Map(visible.map((action) => [action.id, action]));
-        const recent = this.settings.showRecent
-            ? this.settings.recent
-                  .map((id) => byId.get(id))
-                  .filter((action): action is ToolbarAction => Boolean(action))
-            : [];
-
-        return [...recent.map((action) => ({ ...action, category: RECENT_CATEGORY })), ...sorted];
+        return organizeActions(actions, {
+            groupOrder: this.getToolbarCategories(),
+            hiddenGroups: this.settings.hiddenToolbarGroups,
+            favorites: this.settings.favorites,
+            onlyFavorites: this.settings.toolbarOnlyFavorites,
+            recent: this.settings.recent,
+            showRecent: this.settings.showRecent,
+            recentTitle: RECENT_CATEGORY,
+        });
     }
 
     /** Переключает действие в избранном. */
@@ -353,7 +233,7 @@ export default class VlToolsPlugin extends Plugin {
     /** Выполняет внешнюю команду Obsidian (например, `rutypograph-ob:apply-typography`). */
     runExternalCommand(id: string): void {
         if (!executeAppCommand(this.app, id)) {
-            new Notice(`VL Tools: команда недоступна — ${id}`);
+            new Notice(t('notice.commandUnavailable', { id }));
             return;
         }
         this.rememberRecent(`command:${id}`);
@@ -363,7 +243,7 @@ export default class VlToolsPlugin extends Plugin {
     insertIntoActiveEditor(item: Insertable): void {
         const editor = this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
         if (!editor) {
-            new Notice('VL Tools: откройте заметку в режиме правки.');
+            new Notice(t('notice.editorRequired'));
             return;
         }
         this.insert(editor, item);
@@ -380,7 +260,7 @@ export default class VlToolsPlugin extends Plugin {
         }).commands;
         const commands = registry?.listCommands().filter((command) => command.id.startsWith('vl-markdown:vl-insert'));
         if (!commands || commands.length === 0) {
-            new Notice('VL Tools: не найдены команды вставки vl-markdown.');
+            new Notice(t('notice.vlNone'));
             return;
         }
         for (const command of commands) {
@@ -390,7 +270,7 @@ export default class VlToolsPlugin extends Plugin {
         }
         await this.saveSettings();
         this.refreshToolbars();
-        new Notice(`VL Tools: добавлено команд — ${commands.length}.`);
+        new Notice(t('notice.vlAdded', { count: commands.length }));
     }
 
     /** Открывает (или показывает уже открытую) панель VL Tools. */
@@ -434,7 +314,7 @@ export default class VlToolsPlugin extends Plugin {
             categoryOrder: this.settings.categoryOrder,
         });
         await this.app.vault.adapter.write(EXPORT_PATH, text);
-        new Notice(`VL Tools: настройки выгружены в ${EXPORT_PATH}`);
+        new Notice(t('notice.exported', { path: EXPORT_PATH }));
     }
 
     /** Загружает переносимые настройки из файла vault. */
@@ -443,12 +323,12 @@ export default class VlToolsPlugin extends Plugin {
         try {
             raw = await this.app.vault.adapter.read(EXPORT_PATH);
         } catch {
-            new Notice(`VL Tools: файл ${EXPORT_PATH} не найден.`);
+            new Notice(t('notice.exportMissing', { path: EXPORT_PATH }));
             return;
         }
         const parsed = parsePortable(raw);
         if (!parsed) {
-            new Notice('VL Tools: не удалось прочитать файл настроек.');
+            new Notice(t('notice.importFailed'));
             return;
         }
         this.settings.snippets = parsed.snippets;
@@ -457,85 +337,68 @@ export default class VlToolsPlugin extends Plugin {
         this.settings.categoryOrder = parsed.categoryOrder;
         await this.saveSettings();
         this.refreshToolbars();
-        new Notice('VL Tools: настройки загружены.');
-    }
-
-    /** Применяет настройку «команды-алиасы» (включение сразу; выключение — перезагрузка). */
-    refreshCommandRegistration(): void {
-        if (this.settings.legacyAliasCommands) this.registerLegacyAliases();
-        else new Notice('VL Tools: команды-алиасы уберутся после перезагрузки плагина.');
-    }
-
-    /** Команды-алиасы старых плагинов (PasteTypo/Text2Table) для перепривязки хоткеев. */
-    private registerLegacyAliases(): void {
-        for (const alias of LEGACY_ALIASES) {
-            const id = aliasCommandId(alias);
-            if (this.registeredCommandIds.has(id)) continue;
-            this.registeredCommandIds.add(id);
-            this.addCommand({
-                id,
-                name: aliasCommandName(alias),
-                callback: () => void executeAppCommand(this.app, `vl-tools:${alias.targetId}`),
-            });
-        }
+        new Notice(t('notice.imported'));
     }
 
     /**
      * Применяет трансформер ко всей заметке **блочно**: меняются только те
      * блоки, что изменились, — остальной текст остаётся как есть (минимум диффа).
      */
-    private applyBlockTransform(editor: Editor, fn: (text: string) => string, label: string): void {
+    applyBlockTransform(editor: Editor, fn: (text: string) => string, label: string): void {
         const edits = planBlockEdits(editor.getValue(), fn);
         if (edits.length === 0) {
-            new Notice(`VL Tools: ${label} — изменений нет.`);
+            new Notice(t('notice.noChanges', { label }));
             return;
         }
         for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
             editor.replaceRange(edit.text, editor.offsetToPos(edit.start), editor.offsetToPos(edit.end));
         }
-        new Notice(`VL Tools: ${label} — блоков изменено: ${edits.length}.`);
+        new Notice(t('notice.blocksChanged', { label, count: edits.length }));
     }
 
     /**
      * Блочная типографская чистка активного файла через vault (без фокуса
      * редактора): читает, планирует правки и записывает `applyBlockEdits`.
      */
-    private async applyBlockTransformToFile(): Promise<void> {
+    async applyBlockTransformToFile(): Promise<void> {
         const file = this.app.workspace.getActiveFile();
         if (!file) {
-            new Notice('VL Tools: нет активного файла.');
+            new Notice(t('notice.noActiveFile'));
             return;
         }
         const source = await this.app.vault.read(file);
         const edits = planBlockEdits(source, typographer);
         if (edits.length === 0) {
-            new Notice('VL Tools: изменений нет.');
+            new Notice(t('notice.noChangesShort'));
             return;
         }
         await this.app.vault.modify(file, applyBlockEdits(source, edits));
-        new Notice(`VL Tools: блоков изменено — ${edits.length}.`);
+        new Notice(t('notice.blocksChangedShort', { count: edits.length }));
     }
 
-    private noBreak(editor: Editor): void {
+    /** Оборачивает выделение запретом переноса (`<nobr>`). */
+    noBreak(editor: Editor): void {
         editor.replaceSelection(wrapNoBreak(editor.getSelection()));
-        new Notice('VL Tools: запрет переноса применён.');
+        new Notice(t('notice.noBreak'));
     }
 
-    private cleanup(editor: Editor): void {
+    /** Очищает спецсимволы в выделении. */
+    cleanup(editor: Editor): void {
         const selection = editor.getSelection();
         const cleaned = cleanupSpecialSymbols(selection);
         if (cleaned === selection) {
-            new Notice('VL Tools: спецсимволов не найдено.');
+            new Notice(t('notice.noSpecial'));
             return;
         }
         editor.replaceSelection(cleaned);
-        new Notice('VL Tools: спецсимволы очищены.');
+        new Notice(t('notice.cleaned'));
     }
 
-    private createTable(editor: Editor): void {
+    /** Создаёт таблицу из выделения (через диалог параметров). */
+    createTable(editor: Editor): void {
         const selection = editor.getSelection();
         if (parseCells(selection).length === 0) {
-            new Notice('VL Tools: выделите строки — каждая станет ячейкой.');
+            new Notice(t('notice.selectLines'));
             return;
         }
 
@@ -546,46 +409,47 @@ export default class VlToolsPlugin extends Plugin {
                 const cells = parseCells(selection, options.separator);
                 editor.replaceSelection(surroundWithBlankLines(buildTable(cells, options)));
                 const rows = Math.ceil(cells.length / options.columns);
-                new Notice(`VL Tools: таблица ${options.columns}×${rows} создана.`);
+                new Notice(t('notice.tableCreated', { columns: options.columns, rows }));
             },
         ).open();
     }
 
-    private tableToText(editor: Editor): void {
+    /** Преобразует Markdown-таблицу в построчный текст. */
+    tableToText(editor: Editor): void {
         const cells = tableToLines(editor.getSelection());
         if (cells.length === 0) {
-            new Notice('VL Tools: выделите Markdown-таблицу.');
+            new Notice(t('notice.selectTable'));
             return;
         }
         editor.replaceSelection(cells.join('\n'));
-        new Notice(`VL Tools: получено строк — ${cells.length}.`);
+        new Notice(t('notice.rows', { count: cells.length }));
     }
 
     /** Применяет трансформер к выделению. */
-    private transform(editor: Editor, fn: (text: string) => string, label: string): void {
+    transform(editor: Editor, fn: (text: string) => string, label: string): void {
         const selection = editor.getSelection();
         if (!selection) {
-            new Notice('VL Tools: выделите текст.');
+            new Notice(t('notice.selectText'));
             return;
         }
         const out = fn(selection);
         if (out === selection) {
-            new Notice(`VL Tools: ${label} — без изменений.`);
+            new Notice(t('notice.unchanged', { label }));
             return;
         }
         editor.replaceSelection(out);
-        new Notice(`VL Tools: ${label}.`);
+        new Notice(t('notice.applied', { label }));
     }
 
     /** Кладёт выделение в буфер обмена в выбранной форме. */
-    private async copy(editor: Editor, format: CopyFormat): Promise<void> {
+    async copy(editor: Editor, format: CopyFormat): Promise<void> {
         const selection = editor.getSelection();
         if (!selection) {
-            new Notice('VL Tools: выделите текст.');
+            new Notice(t('notice.selectText'));
             return;
         }
         await navigator.clipboard.writeText(formatCopy(selection, format));
-        new Notice(`VL Tools: скопировано как ${COPY_FORMAT_LABELS[format]}.`);
+        new Notice(t('notice.copied', { format: copyFormatLabel(format) }));
     }
 
     private addContextMenu(menu: Menu, editor: Editor): void {
@@ -594,28 +458,27 @@ export default class VlToolsPlugin extends Plugin {
         for (const suggestion of menuSuggestions(selection)) {
             menu.addItem((item) =>
                 item
-                    .setTitle(`Умное: ${suggestion.label}`)
+                    .setTitle(t('menu.smart', { label: suggestion.label }))
                     .setIcon('wand-2')
                     .onClick(() => {
                         editor.replaceSelection(suggestion.apply(selection));
-                        new Notice(`VL Tools: ${suggestion.label}.`);
+                        new Notice(t('notice.smartDone', { label: suggestion.label }));
                     }),
             );
         }
 
         menu.addItem((item) =>
             item
-                .setTitle('Вставить… (палитра)')
+                .setTitle(t('menu.insert'))
                 .setIcon('plus')
                 .onClick(() => this.openPalette(editor)),
         );
         menu.addItem((item) =>
             item
-                .setTitle('Типографская чистка')
+                .setTitle(t('menu.typographer'))
                 .setIcon('sparkles')
                 .setDisabled(!selection)
-                .onClick(() => this.transform(editor, typographer, 'типографская чистка')),
+                .onClick(() => this.transform(editor, typographer, t('action.typographer'))),
         );
-
     }
 }

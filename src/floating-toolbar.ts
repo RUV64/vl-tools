@@ -1,8 +1,10 @@
-import { App, setIcon } from 'obsidian';
+import { setIcon } from 'obsidian';
 
 import { filterByCategory } from './catalog';
+import { t } from './i18n';
 import type VlToolsPlugin from './main';
 import { createActionButton } from './toolbar-action';
+import { groupActions, matchesQuery } from './toolbar/model';
 
 /**
  * Плавающий тулбар — поверх редактора, перетаскивается за заголовок, положение
@@ -16,7 +18,7 @@ export class FloatingToolbar {
     private category = '';
     private renderList: (() => void) | null = null;
 
-    constructor(private readonly app: App, private readonly plugin: VlToolsPlugin) {}
+    constructor(private readonly plugin: VlToolsPlugin) {}
 
     isOpen(): boolean {
         return this.el !== null;
@@ -30,7 +32,7 @@ export class FloatingToolbar {
 
     open(): void {
         if (this.el) return;
-        const el = document.body.createDiv({ cls: 'vl-tools-floating' });
+        const el = activeDocument.body.createDiv({ cls: 'vl-tools-floating' });
         this.el = el;
 
         const header = el.createDiv({ cls: 'vl-tools-floating-header' });
@@ -39,14 +41,14 @@ export class FloatingToolbar {
         header.createSpan({ cls: 'vl-tools-floating-title', text: 'VL Tools' });
         const close = header.createEl('button', { cls: 'vl-tools-floating-close' });
         setIcon(close, 'x');
-        close.setAttribute('aria-label', 'Закрыть');
+        close.setAttribute('aria-label', t('floating.close'));
         close.addEventListener('click', () => this.close());
 
         const body = el.createDiv({ cls: 'vl-tools-floating-body' });
         const search = body.createEl('input', {
             type: 'search',
             cls: 'vl-tools-toolbar-search',
-            placeholder: 'Поиск…',
+            placeholder: t('toolbar.search'),
         });
         search.value = this.query;
         search.addEventListener('input', () => {
@@ -55,7 +57,7 @@ export class FloatingToolbar {
         });
 
         const select = body.createEl('select', { cls: 'vl-tools-toolbar-filter' });
-        select.createEl('option', { value: '', text: 'Все категории' });
+        select.createEl('option', { value: '', text: t('toolbar.allCategories') });
         for (const category of this.plugin.getToolbarCategories()) {
             select.createEl('option', { value: category, text: category });
         }
@@ -68,21 +70,14 @@ export class FloatingToolbar {
         const list = body.createDiv({ cls: 'vl-tools-floating-list' });
 
         this.renderList = () => {
-            const q = this.query.trim().toLowerCase();
-            let actions = filterByCategory(this.plugin.getToolbarActions(), this.category);
-            if (q) {
-                actions = actions.filter((a) => `${a.label} ${a.category} ${a.hint ?? ''}`.toLowerCase().includes(q));
-            }
+            const actions = filterByCategory(this.plugin.getToolbarActions(), this.category)
+                .filter((action) => matchesQuery(action, this.query));
             list.empty();
-            let category = '';
-            let group: HTMLElement | null = null;
-            for (const action of actions) {
-                if (action.category !== category) {
-                    category = action.category;
-                    group = list.createDiv({ cls: 'vl-tools-toolbar-group' });
-                    group.createDiv({ cls: 'vl-tools-toolbar-group-title', text: category });
-                }
-                createActionButton(group as HTMLElement, action);
+            const display = this.plugin.settings.toolbarDisplay;
+            for (const section of groupActions(actions)) {
+                const group = list.createDiv({ cls: 'vl-tools-toolbar-group' });
+                group.createDiv({ cls: 'vl-tools-toolbar-group-title', text: section.title });
+                for (const action of section.actions) createActionButton(group, action, display);
             }
         };
         this.renderList();
@@ -125,12 +120,12 @@ export class FloatingToolbar {
                 el.style.top = `${Math.max(0, move.clientY - dy)}px`;
             };
             const onUp = (): void => {
-                document.removeEventListener('pointermove', onMove);
-                document.removeEventListener('pointerup', onUp);
+                activeDocument.removeEventListener('pointermove', onMove);
+                activeDocument.removeEventListener('pointerup', onUp);
                 void this.plugin.setFloatingPosition({ x: el.offsetLeft, y: el.offsetTop });
             };
-            document.addEventListener('pointermove', onMove);
-            document.addEventListener('pointerup', onUp);
+            activeDocument.addEventListener('pointermove', onMove);
+            activeDocument.addEventListener('pointerup', onUp);
         });
     }
 

@@ -1,0 +1,72 @@
+import type { ToolbarAction } from '../toolbar-action';
+import { applyFavorites } from '../util';
+
+/** Секция панели: группа действий с заголовком. */
+export interface ToolbarSection {
+    title: string;
+    actions: ToolbarAction[];
+}
+
+/** Настройки организации панели. */
+export interface ToolbarOrganizeOptions {
+    /** Порядок групп (по `getToolbarCategories()`). */
+    groupOrder: string[];
+    /** Скрытые группы. */
+    hiddenGroups: string[];
+    /** Избранные действия (для режима «только избранное»). */
+    favorites: string[];
+    /** Показывать только избранное. */
+    onlyFavorites: boolean;
+    /** Недавние действия (id, новые в начале). */
+    recent: string[];
+    /** Показывать группу «Недавние». */
+    showRecent: boolean;
+    /** Заголовок группы «Недавние». */
+    recentTitle: string;
+}
+
+/**
+ * Приводит список действий к показу: фильтр избранного → скрытие групп →
+ * сортировка по `groupOrder` → «Недавние» сверху.
+ */
+export function organizeActions(actions: ToolbarAction[], options: ToolbarOrganizeOptions): ToolbarAction[] {
+    let visible = applyFavorites(actions, options.favorites, options.onlyFavorites);
+
+    if (options.hiddenGroups.length > 0) {
+        const hidden = new Set(options.hiddenGroups);
+        visible = visible.filter((action) => !hidden.has(action.category));
+    }
+
+    const order = options.groupOrder;
+    const sorted = [...visible].sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+
+    if (!options.showRecent) return sorted;
+
+    const byId = new Map(visible.map((action) => [action.id, action]));
+    const recent = options.recent
+        .map((id) => byId.get(id))
+        .filter((action): action is ToolbarAction => Boolean(action));
+
+    return [...recent.map((action) => ({ ...action, category: options.recentTitle })), ...sorted];
+}
+
+/** Группирует действия по категории, сохраняя порядок появления. */
+export function groupActions(actions: ToolbarAction[]): ToolbarSection[] {
+    const sections: ToolbarSection[] = [];
+    let current: ToolbarSection | null = null;
+    for (const action of actions) {
+        if (!current || current.title !== action.category) {
+            current = { title: action.category, actions: [] };
+            sections.push(current);
+        }
+        current.actions.push(action);
+    }
+    return sections;
+}
+
+/** Подходит ли действие под поисковый запрос (метка/категория/подсказка). */
+export function matchesQuery(action: ToolbarAction, query: string): boolean {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return `${action.label} ${action.category} ${action.hint ?? ''}`.toLowerCase().includes(q);
+}

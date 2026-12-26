@@ -1,8 +1,10 @@
 import { ItemView, WorkspaceLeaf } from 'obsidian';
 
 import { filterByCategory } from './catalog';
+import { t } from './i18n';
 import type VlToolsPlugin from './main';
-import { createActionButton, type ToolbarAction } from './toolbar-action';
+import { createActionButton } from './toolbar-action';
+import { groupActions, matchesQuery } from './toolbar/model';
 
 /** Тип представления панели VL Tools. */
 export const VL_TOOLS_TOOLBAR_VIEW = 'vl-tools-toolbar';
@@ -57,7 +59,7 @@ export class VlToolsToolbarView extends ItemView {
         const search = root.createEl('input', {
             type: 'search',
             cls: 'vl-tools-toolbar-search',
-            placeholder: 'Поиск…',
+            placeholder: t('toolbar.search'),
         });
         search.value = this.query;
         search.addEventListener('input', () => {
@@ -66,7 +68,7 @@ export class VlToolsToolbarView extends ItemView {
         });
 
         const select = root.createEl('select', { cls: 'vl-tools-toolbar-filter' });
-        select.createEl('option', { value: '', text: 'Все категории' });
+        select.createEl('option', { value: '', text: t('toolbar.allCategories') });
         for (const category of this.plugin.getToolbarCategories()) {
             select.createEl('option', { value: category, text: category });
         }
@@ -84,26 +86,19 @@ export class VlToolsToolbarView extends ItemView {
         if (!this.listEl) return;
         this.listEl.empty();
 
-        const q = this.query.trim().toLowerCase();
-        let actions = filterByCategory(this.plugin.getToolbarActions(), this.category);
-        if (q) {
-            actions = actions.filter((a) => `${a.label} ${a.category} ${a.hint ?? ''}`.toLowerCase().includes(q));
-        }
+        const actions = filterByCategory(this.plugin.getToolbarActions(), this.category)
+            .filter((action) => matchesQuery(action, this.query));
 
         if (actions.length === 0) {
-            this.listEl.createDiv({ cls: 'vl-tools-toolbar-empty', text: 'Ничего не найдено' });
+            this.listEl.createDiv({ cls: 'vl-tools-toolbar-empty', text: t('toolbar.noResults') });
             return;
         }
 
-        let category = '';
-        let group: HTMLElement | null = null;
-        for (const action of actions) {
-            if (action.category !== category) {
-                category = action.category;
-                group = this.listEl.createDiv({ cls: 'vl-tools-toolbar-group' });
-                group.createDiv({ cls: 'vl-tools-toolbar-group-title', text: category });
-            }
-            createActionButton(group as HTMLElement, action);
+        const display = this.plugin.settings.toolbarDisplay;
+        for (const section of groupActions(actions)) {
+            const group = this.listEl.createDiv({ cls: 'vl-tools-toolbar-group' });
+            group.createDiv({ cls: 'vl-tools-toolbar-group-title', text: section.title });
+            for (const action of section.actions) createActionButton(group, action, display);
         }
     }
 }
