@@ -1,6 +1,14 @@
 import { copyFormatLabel, type CopyFormat } from '../clipboard';
 import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
 import { INLINE_MARKS, isInlineActive } from '../format/inline';
+import {
+    applyHeading,
+    applyList,
+    isHeadingActive,
+    isListActive,
+    type HeadingLevel,
+    type ListKind,
+} from '../format/lines';
 import { t } from '../i18n';
 import type VlToolsPlugin from '../main';
 import { typographer } from '../normalize';
@@ -17,6 +25,24 @@ const CASE_ACTIONS = [
     { id: 'lowercase', titleKey: 'case.lower', icon: 'case-lower', fn: toLowerCase },
     { id: 'title-case', titleKey: 'case.title', icon: 'case-sensitive', fn: toTitleCase },
     { id: 'sentence-case', titleKey: 'case.sentence', icon: 'case-sensitive', fn: toSentenceCase },
+];
+
+/** Уровни заголовков (0 — обычный текст). */
+const HEADINGS: { id: string; level: HeadingLevel; titleKey: string; icon: string }[] = [
+    { id: 'h1', level: 1, titleKey: 'headings.h1', icon: 'heading-1' },
+    { id: 'h2', level: 2, titleKey: 'headings.h2', icon: 'heading-2' },
+    { id: 'h3', level: 3, titleKey: 'headings.h3', icon: 'heading-3' },
+    { id: 'h4', level: 4, titleKey: 'headings.h4', icon: 'heading-4' },
+    { id: 'h5', level: 5, titleKey: 'headings.h5', icon: 'heading-5' },
+    { id: 'h6', level: 6, titleKey: 'headings.h6', icon: 'heading-6' },
+    { id: 'paragraph', level: 0, titleKey: 'headings.plain', icon: 'text' },
+];
+
+/** Виды списков. */
+const LISTS: { id: string; kind: ListKind; titleKey: string; icon: string }[] = [
+    { id: 'bullet-list', kind: 'bullet', titleKey: 'lists.bullet', icon: 'list' },
+    { id: 'numbered-list', kind: 'numbered', titleKey: 'lists.numbered', icon: 'list-ordered' },
+    { id: 'checklist', kind: 'checklist', titleKey: 'lists.checklist', icon: 'list-checks' },
 ];
 
 /**
@@ -50,6 +76,38 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             toolbar: true,
             requiresSelection: true,
             run: (ctx) => { if (ctx.editor) plugin.transform(ctx.editor, item.fn, t(item.titleKey)); },
+        })),
+
+        // ── Заголовки ───────────────────────────────────────────────────────
+        ...HEADINGS.map((item): VlHandler => ({
+            id: item.id,
+            command: item.id,
+            titleKey: item.titleKey,
+            group: 'headings',
+            kind: 'command',
+            icon: item.icon,
+            toolbar: true,
+            requiresSelection: true,
+            isActive: (ctx) => isHeadingActive(ctx.selection, item.level),
+            run: (ctx) => {
+                if (ctx.editor) plugin.transform(ctx.editor, (text) => applyHeading(text, item.level), t(item.titleKey));
+            },
+        })),
+
+        // ── Списки ──────────────────────────────────────────────────────────
+        ...LISTS.map((item): VlHandler => ({
+            id: item.id,
+            command: item.id,
+            titleKey: item.titleKey,
+            group: 'lists',
+            kind: 'command',
+            icon: item.icon,
+            toolbar: true,
+            requiresSelection: true,
+            isActive: (ctx) => isListActive(ctx.selection, item.kind),
+            run: (ctx) => {
+                if (ctx.editor) plugin.transform(ctx.editor, (text) => applyList(text, item.kind), t(item.titleKey));
+            },
         })),
 
         {
