@@ -1,0 +1,38 @@
+{
+    "sets": [
+        {
+            "id": "default",
+            "nameKey": "iconSet.default",
+            "icons": {}
+        },
+        {
+            "id": "compact",
+            "nameKey": "iconSet.compact",
+            "icons": {
+                "message-square": "message-circle",
+                "remove-formatting": "eraser",
+                "indent-increase": "arrow-right",
+                "indent-decrease": "arrow-left",
+                "list-ordered": "list",
+                "list-checks": "check-square",
+                "file-json": "braces",
+                "file-output": "file-down",
+                "file-spreadsheet": "file-text",
+                "grip-horizontal": "move-horizontal"
+            }
+        },
+        {
+            "id": "geometric",
+            "nameKey": "iconSet.geometric",
+            "icons": {
+                "bold": "vlt-bold",
+                "italic": "vlt-italic",
+                "strikethrough": "vlt-strike",
+                "highlighter": "vlt-highlight",
+                "code": "vlt-code",
+                "superscript": "vlt-sup",
+                "subscript": "vlt-sub"
+            }
+        }
+    ]
+}

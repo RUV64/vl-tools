@@ -1,5 +1,7 @@
 import { setIcon } from 'obsidian';
 
+import { resolveActionIcon } from './toolbar/icon-sets';
+
 /** Режим отображения кнопок панели. */
 export type ToolbarDisplay = 'both' | 'icons' | 'text';
 
@@ -35,7 +37,7 @@ export function createActionButton(
 
     if (display !== 'text') {
         const iconEl = button.createSpan({ cls: 'vl-tools-action-icon' });
-        setIcon(iconEl, action.icon ?? 'dot');
+        setIcon(iconEl, resolveActionIcon(action));
     }
     if (display !== 'icons') {
         button.createSpan({ cls: 'vl-tools-action-label', text: action.label });

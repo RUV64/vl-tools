@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 149
+- **Тесты ядра:** 161
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 149 тестов
+pnpm test            # node --test — 161 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -63,6 +63,9 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `format/inline.ts` | инлайновые маркеры: `INLINE_MARKS`, `isInlineActive`, `toggleInline` |
 | `format/case.ts` | регистр: `toUpperCase`, `toLowerCase`, `toTitleCase`, `toSentenceCase` |
 | `format/lines.ts` | строки выделения: `applyHeading`/`isHeadingActive`, `applyList`/`isListActive`, `indentLines`, `toggleQuote`/`isQuoteActive` |
+| `format/blocks.ts` | вставки: `horizontalRule`, `codeBlock`, `footnote`, `link`, `image`, `dateStamp` |
+| `format/table-align.ts` | `alignTable` (выравнивание столбцов) |
+| `format/table-edit.ts` | `rebuildTable`, `insertRow`, `deleteRow`, `appendColumn`, `deleteLastColumn` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
 | `vl-api.ts` | VL-контракт: `VlApi`/`VlHandlersProvider`, `parseProvider`, `providerToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
@@ -93,6 +96,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `builtin.ts` | `createBuiltinHandlers(plugin)` — встроенные обработчики |
 | `toolbar/model.ts` | организация панели (чистая): `organizeActions`, `groupActions`, `matchesQuery`, `filterByTab` |
 | `toolbar/tabs.ts` | вкладки панели (`TABS`) и «группа → вкладка» (`tabForGroup`) |
+| `toolbar/icon-sets.ts` | наборы иконок (`ICON_SETS`), `setActiveIconSet`, `resolveActionIcon` |
+| `toolbar/icons.ts` | кастомные SVG-иконки набора «geometric», `registerCustomIcons` |
 
 Команды `vl-tools:<command>` (и подкоманды `vl-tools:<command>-<sub>`, напр.
 `copy-markdown`) собираются реестром из обработчиков. Логика остаётся в
@@ -122,7 +127,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 **списки** (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`,
 `outdent`, `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`,
 `code-block`, `footnote`, `date`, `link`, `image`) и **таблицы**
-(`table-align-left/center/right`).
+(`table-align-left/center/right`, `table-insert-row`, `table-delete-row`,
+`table-insert-column`, `table-delete-column`).
 
 Плюс контекстное меню редактора: умные действия, палитра, типографская чистка.
 
@@ -131,7 +137,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 обработчиков с `toolbar` и **внешних команд** (реестр Obsidian + VL-провайдеры),
 поиск, фильтр категорий, порядок групп (`categoryOrder`), **видимость групп**
 (`hiddenToolbarGroups`) и **отдельных команд** (`hiddenActions`), «Недавние»,
-избранное, следование за курсором, **режим отображения** кнопок (`toolbarDisplay`).
+избранное, следование за курсором, **режим отображения** кнопок (`toolbarDisplay`),
+**набор иконок** (`iconSet`: Lucide / компактный / геометрический SVG).
 Вывод панели и плавающего тулбара идёт через общую модель (`toolbar/model.ts`).
 Иконки — Lucide (`icons.ts`); подсветка активного форматирования — `action.active`
 (заполняется обработчиками с `isActive`, по мере наполнения в Фазе 6).
@@ -225,11 +232,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-26 | **VL-контракт выровнен** с ожиданием sibling-плагинов: `plugin.api.registerHandlers(provider)` (`{ pluginId, pluginName, version, groups, handlers }`, локализованный `title`, `run(ctx)`); обновлены `docs/vl-contract.md` и тесты. |
 | 2026-12-27 | **Фаза 6:** абзац (`indent`, `outdent`, `quote`) и стиль (`clear-formatting`); группы «Абзац»/«Стиль». Написаны `docs/vlt-recommends.md` в sibling-репозиториях (`vlm`, `rutyp`, `vl-spell`, `vaultline`, `vl-collab`). Тесты 136 → 139. |
 | 2026-12-27 | **Фаза 6:** блоки (`hr`, `code-block`, `footnote`, `date`, `link`, `image`) + выравнивание таблиц (`table-align-*`). **Фаза 3 (хвосты):** вкладки (`toolbar/tabs.ts`), видимость отдельных команд (`hiddenActions`). Тесты 139 → 149. |
+| 2026-12-27 | **Фаза 6:** операции с таблицами (`table-insert-row`, `table-delete-row`, `table-insert-column`, `table-delete-column`). **Фаза 3:** наборы иконок (`toolbar/icon-sets.ts` + `toolbar/icons.ts`, набор «geometric» с кастомными SVG). Тесты 149 → 161. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 149.
+  (`gh`). Версия 2.0.0; тесты 161.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

@@ -198,6 +198,28 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             },
         })),
 
+        // ── Таблицы: строки и столбцы ───────────────────────────────────────
+        {
+            id: 'table-insert-row', command: 'table-insert-row', titleKey: 'tables.insertRow',
+            group: 'tables', kind: 'command', icon: 'plus', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableInsertRow(ctx.editor); },
+        },
+        {
+            id: 'table-delete-row', command: 'table-delete-row', titleKey: 'tables.deleteRow',
+            group: 'tables', kind: 'command', icon: 'minus', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableDeleteRow(ctx.editor); },
+        },
+        {
+            id: 'table-insert-column', command: 'table-insert-column', titleKey: 'tables.insertColumn',
+            group: 'tables', kind: 'command', icon: 'plus-circle', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableInsertColumn(ctx.editor); },
+        },
+        {
+            id: 'table-delete-column', command: 'table-delete-column', titleKey: 'tables.deleteColumn',
+            group: 'tables', kind: 'command', icon: 'circle-minus', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableDeleteColumn(ctx.editor); },
+        },
+
         {
             id: 'insert', command: 'insert', titleKey: 'commands.insert',
             group: 'symbols', kind: 'command', icon: 'plus',

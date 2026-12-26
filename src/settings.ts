@@ -10,6 +10,7 @@ import { PRESETS, type CommandPreset } from './presets';
 import { EXPORT_PATH } from './portable';
 import { Snippet } from './snippets';
 import type { ToolbarDisplay } from './toolbar-action';
+import { ICON_SETS, setActiveIconSet } from './toolbar/icon-sets';
 
 /** Настройки VL Tools. */
 export interface VlToolsSettings {
@@ -35,6 +36,8 @@ export interface VlToolsSettings {
     toolbarOnlyFavorites: boolean;
     /** Вид кнопок панели: значок, подпись или и то и другое. */
     toolbarDisplay: ToolbarDisplay;
+    /** Набор иконок панели (id из `toolbar/icon-sets.ts`). */
+    iconSet: string;
     /** Скрытые группы панели. */
     hiddenToolbarGroups: string[];
     /** Скрытые отдельные команды панели (id действий). */
@@ -59,6 +62,7 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     favorites: [],
     toolbarOnlyFavorites: false,
     toolbarDisplay: 'both',
+    iconSet: 'default',
     hiddenToolbarGroups: [],
     hiddenActions: [],
     symbolFormat: 'unicode',
@@ -201,6 +205,21 @@ export class VlToolsSettingTab extends PluginSettingTab {
                             await this.plugin.saveSettings();
                             this.plugin.refreshToolbars();
                         }));
+                },
+            },
+            {
+                name: t('settings.panel.iconSet.name'),
+                desc: t('settings.panel.iconSet.desc'),
+                render: (setting) => {
+                    setting.addDropdown((dropdown) => {
+                        for (const set of ICON_SETS) dropdown.addOption(set.id, t(set.nameKey));
+                        dropdown.setValue(this.plugin.settings.iconSet).onChange(async (value) => {
+                            this.plugin.settings.iconSet = value;
+                            setActiveIconSet(value);
+                            await this.plugin.saveSettings();
+                            this.plugin.refreshToolbars();
+                        });
+                    });
                 },
             },
         ];

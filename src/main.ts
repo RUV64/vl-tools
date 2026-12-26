@@ -12,6 +12,7 @@ import { copyFormatLabel, CopyFormat, formatCopy } from './clipboard';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { toggleInline, type InlineMark } from './format/inline';
+import { appendColumn, deleteLastColumn, deleteRow, insertRow, rebuildTable } from './format/table-edit';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
 import { resolveLocale, setLocale, t } from './i18n';
@@ -32,6 +33,8 @@ import { type ToolbarAction } from './toolbar-action';
 import { VL_TOOLS_TOOLBAR_VIEW, VlToolsToolbarView } from './toolbar-view';
 import { parseStringList } from './util';
 import { organizeActions } from './toolbar/model';
+import { setActiveIconSet } from './toolbar/icon-sets';
+import { registerCustomIcons } from './toolbar/icons';
 import { tabForGroup } from './toolbar/tabs';
 import {
     createVlApi,
@@ -43,6 +46,7 @@ import {
     buildTable,
     ConversionOptions,
     parseCells,
+    parseTable,
     surroundWithBlankLines,
     tableToLines,
 } from './table';
@@ -72,6 +76,9 @@ export default class VlToolsPlugin extends Plugin {
     async onload(): Promise<void> {
         await this.loadSettings();
         this.addSettingTab(new VlToolsSettingTab(this.app, this));
+
+        registerCustomIcons();
+        setActiveIconSet(this.settings.iconSet);
 
         this.api = createVlApi(this.externalHandlers);
 
@@ -502,6 +509,53 @@ export default class VlToolsPlugin extends Plugin {
         }
         editor.replaceSelection(cells.join('\n'));
         new Notice(t('notice.rows', { count: cells.length }));
+    }
+
+    /** Блок таблицы вокруг курсора: строка начала, строки и индекс строки. */
+    private tableBlock(editor: Editor): { startLine: number; lines: string[]; rowIndex: number } | null {
+        const cursorLine = editor.getCursor().line;
+        const lines = editor.getValue().split('\n');
+        if (!lines[cursorLine]?.includes('|')) return null;
+        let start = cursorLine;
+        while (start > 0 && lines[start - 1].includes('|') && lines[start - 1].trim().length > 0) start -= 1;
+        let end = cursorLine;
+        while (end < lines.length - 1 && lines[end + 1].includes('|') && lines[end + 1].trim().length > 0) end += 1;
+        const block = lines.slice(start, end + 1);
+        if (block.length < 2) return null;
+        return { startLine: start, lines: block, rowIndex: cursorLine - start };
+    }
+
+    /** Применяет операцию к таблице у курсора. */
+    private editTable(editor: Editor, op: (rows: string[][], rowIndex: number) => string[][]): void {
+        const info = this.tableBlock(editor);
+        if (!info) {
+            new Notice(t('notice.selectTable'));
+            return;
+        }
+        const rows = parseTable(info.lines.join('\n'));
+        const text = rebuildTable(op(rows, info.rowIndex));
+        const last = info.startLine + info.lines.length - 1;
+        editor.replaceRange(text, { line: info.startLine, ch: 0 }, { line: last, ch: editor.getLine(last).length });
+    }
+
+    /** Вставляет пустую строку в таблице у курсора. */
+    tableInsertRow(editor: Editor): void {
+        this.editTable(editor, (rows, index) => insertRow(rows, index));
+    }
+
+    /** Удаляет строку данных таблицы у курсора. */
+    tableDeleteRow(editor: Editor): void {
+        this.editTable(editor, (rows, index) => deleteRow(rows, index));
+    }
+
+    /** Добавляет столбец справа в таблице у курсора. */
+    tableInsertColumn(editor: Editor): void {
+        this.editTable(editor, (rows) => appendColumn(rows));
+    }
+
+    /** Удаляет последний столбец таблицы у курсора. */
+    tableDeleteColumn(editor: Editor): void {
+        this.editTable(editor, (rows) => deleteLastColumn(rows));
     }
 
     /** Применяет трансформер к выделению. */
