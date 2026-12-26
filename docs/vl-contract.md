@@ -2,8 +2,8 @@
 
 Документ для **родственных `vl-*` плагинов** (`vl-markdown`, `vaultline`,
 `rutypograph-ob`, `vl-spell`, `vl-collab`): как отдавать свои команды в
-универсальную панель `vl-tools`. См. реализацию — `src/vl-api.ts`,
-план — `vl-tools-new-plan.md` §9.
+универсальную панель `vl-tools`. Реализация — `src/vl-api.ts`, рекомендации по
+конкретным репозиториям — `docs/vlt-recommends.md` в каждом из них.
 
 ## Два уровня
 
@@ -12,76 +12,92 @@
 (или пресетами). `vl-tools` берёт имя/доступность из реестра Obsidian. Требование
 к плагину — предсказуемый id команды `<plugin>:<command>`.
 
-**Уровень 1 — декларативный дескриптор (рекомендуемый).** Плагин публикует
-группы и обработчики; `vl-tools` строит кнопки панели сразу с иконками и
-группами, без ручной настройки.
+**Уровень 1 — провайдер обработчиков (рекомендуемый).** Плагин публикует группы и
+обработчики; `vl-tools` строит кнопки панели с иконками и группами, без ручной
+настройки.
 
 ## Runtime-API
 
-`vl-tools` выставляет объект `vlApi` на своём инстансе:
+`vl-tools` выставляет объект `api` на своём инстансе:
 
 ```ts
-const vt = (app.plugins as { plugins?: Record<string, unknown> }).plugins?.['vl-tools'] as
-    | { vlApi?: {
-          readonly version: string;
-          registerHandlers(pluginId: string, descriptor: VlApiDescriptor): void;
-          unregisterHandlers(pluginId: string): void;
-      } }
-    | undefined;
+const vt = (app.plugins as {
+    plugins?: Record<string, { api?: {
+        readonly version: string;
+        registerHandlers(provider: VlHandlersProvider): void;
+        unregisterHandlers(pluginId: string): void;
+    } }>;
+}).plugins?.['vl-tools'];
+
+if (vt?.api) {
+    vt.api.registerHandlers({
+        pluginId: 'vl-markdown',
+        pluginName: 'VL Markdown',
+        version: '1.0.0', // версия VL-контракта (не плагина)
+        groups: [
+            { id: 'vl', title: 'VL Markdown', icon: 'braces' },
+        ],
+        handlers: [
+            {
+                id: 'vl-insert',
+                title: 'Вставить конструкцию…', // локализовано
+                group: 'vl',
+                icon: 'plus',
+                command: 'vl-markdown:vl-insert', // необязательно
+                run: (ctx) => { /* вставка через свой плагин */ },
+            },
+        ],
+    });
+}
 ```
 
 Регистрируйте в `onload()` **и** по `app.workspace.onLayoutReady(...)`, чтобы не
-зависеть от порядка загрузки плагинов. При выгрузке своего плагина вызывайте
-`unregisterHandlers('<plugin-id>')`.
+зависеть от порядка загрузки. При выгрузке — `unregisterHandlers('<plugin-id>')`.
 
-## Дескриптор
-
-```ts
-vt?.vlApi?.registerHandlers('vl-markdown', {
-    version: '1.0.0', // версия VL-контракта (не плагина)
-    groups: [
-        { id: 'vl', title: 'VL Markdown', icon: 'braces' },
-    ],
-    handlers: [
-        { command: 'vl-markdown:vl-insert', title: 'Вставить конструкцию…', group: 'vl', icon: 'plus' },
-        { command: 'vl-markdown:vl-insert-grid', title: 'Сетка', group: 'vl', icon: 'columns' },
-    ],
-});
-```
-
-Типы (см. `src/vl-api.ts`):
+## Типы (`src/vl-api.ts`)
 
 ```ts
-interface VlApiGroup { id: string; title: string; icon?: string; }
-interface VlApiHandler {
-    command: string;   // полный id команды Obsidian `<plugin>:<command>`
-    title: string;     // локализованное название кнопки
-    group?: string;    // id группы из groups; иначе — группа по id плагина
-    icon?: string;     // имя иконки Lucide
-    hint?: string;     // подсказка (по умолчанию — id команды)
+interface VlEditorContext { editor: Editor | null; selection: string; }
+
+interface VlGroupDescriptor { id: string; title?: string; titleKey?: string; icon?: string; order?: number; }
+
+interface VlHandlerDescriptor {
+    id: string;              // стабильный id внутри плагина
+    title?: string;          // локализованное название (приоритет)
+    titleKey?: string;       // i18n-ключ (задел)
+    desc?: string; descKey?: string;
+    group: string;           // id группы из groups
+    icon?: string;           // имя иконки Lucide
+    command?: string;        // полный id команды Obsidian (для подсказки)
+    available?(ctx: VlEditorContext): boolean;
+    run(ctx: VlEditorContext): void | Promise<void>;
 }
-interface VlApiDescriptor { version: string; groups?: VlApiGroup[]; handlers: VlApiHandler[]; }
+
+interface VlHandlersProvider {
+    pluginId: string; pluginName: string; version?: string;
+    groups?: VlGroupDescriptor[]; handlers: VlHandlerDescriptor[];
+}
 ```
 
-`title` — уже локализованная строка (плагин знает свой язык). Для единообразия
-имена/иконки берите из своей схемы i18n/констант (`rutyp`-схема, §11–§12 плана).
+**Название — локализованное (`title`), а не только `titleKey`:** `vl-tools` не
+знает чужих i18n-ключей. `titleKey` оставлен заделом под общий слой i18n.
 
 ## Версионирование
 
-`version` — версия **контракта** в semver. Текущая — `1.0.0`
-(`VL_API_VERSION`). Совместимость проверяется **по мажорной версии**: дескриптор
-с другой мажорной версией игнорируется (в консоль — предупреждение).
+`version` — версия **контракта** в semver. Текущая — `1.0.0` (`VL_API_VERSION`).
+Совместимость — **по мажорной версии**: провайдер с другой мажорной версией
+игнорируется.
 
 ## Правила для `vl-*` плагинов
 
-1. Префикс id команд — `vl-*` (или id плагина), имена предсказуемы и стабильны.
-2. Дескриптор `{ groups, handlers }` с иконками и (опционально) подсказками.
+1. Префикс id команд — `vl-*` (или id плагина), имена стабильны.
+2. Провайдер `{ pluginId, pluginName, version, groups, handlers }` с **локализованными
+   `title`**, иконками и `run`.
 3. Общий слой i18n/констант — по схеме `rutypograph-ob` (плоские ключи, JSON).
 4. Совместимую мажорную версию контракта объявляйте явно.
 
 ## Что видит пользователь
 
-Обработчики уровня 1 попадают в панель/плавающий тулбар как кнопки в группе
-плагина (иконка из дескриптора). При совпадении с уже добавленной вручную
-внешней командой дубликат не создаётся. Выполнение — через
-`app.commands.executeCommandById`.
+Обработчики уровня 1 попадают в панель/плавающий тулбар кнопками в группе
+плагина (иконка из провайдера). Если та же команда уже добавлена вручную во
+«Внешние команды», дубликат не создаётся. `run` вызывается напрямую (в процессе).

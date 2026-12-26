@@ -1,62 +1,94 @@
 /**
- * VL-контракт: runtime-API `vl-tools` для других плагинов (уровень 1, §9).
+ * VL-контракт: runtime-API `vl-tools` для других VL-плагинов (§9, уровень 1).
  *
- * Плагин получает инстанс `vl-tools` и публикует дескриптор:
+ * Плагин получает инстанс `vl-tools` и публикует **провайдер** — группы и
+ * обработчики:
  *
  * ```ts
  * const vt = (app.plugins as any).plugins['vl-tools'];
- * vt?.vlApi?.registerHandlers('vl-markdown', {
+ * vt?.api?.registerHandlers({
+ *   pluginId: 'vl-markdown',
+ *   pluginName: 'VL Markdown',
  *   version: '1.0.0',
  *   groups: [{ id: 'vl', title: 'VL Markdown', icon: 'braces' }],
- *   handlers: [{ command: 'vl-markdown:vl-insert', title: 'Вставить…', group: 'vl', icon: 'plus' }],
+ *   handlers: [
+ *     { id: 'vl-insert', title: 'Вставить конструкцию…', group: 'vl', icon: 'plus',
+ *       run: (ctx) => { /* вставка через свой плагин *\/ } },
+ *   ],
  * });
  * ```
  *
- * Дескриптор даёт панели кнопки с иконками/группами, не требуя ручной
- * настройки внешних команд. Если контракт недоступен — работает откат на
- * реестр команд Obsidian (уровень 0, `settings.externalCommands`).
+ * Названия передаются **уже локализованными** (`title`; `titleKey` — задел под
+ * общий слой i18n). Если контракт недоступен — работает откат на реестр команд
+ * Obsidian (уровень 0, `settings.externalCommands`).
  *
  * Разбор/валидация — чистые функции (тестируются без Obsidian).
  */
+import type { Editor } from 'obsidian';
 
 /** Версия VL-контракта (semver). Совместимость — по мажорной версии. */
 export const VL_API_VERSION = '1.0.0';
 
-/** Группа, публикуемая внешним плагином. */
-export interface VlApiGroup {
-    /** Стабильный id группы (ссылается `VlApiHandler.group`). */
+/** Контекст, который интегратор передаёт внешнему обработчику. */
+export interface VlEditorContext {
+    /** Активный редактор (или `null` у «прикладных» действий). */
+    editor: Editor | null;
+    /** Текущее выделение. */
+    selection: string;
+}
+
+/** Описание группы обработчиков внешнего плагина. */
+export interface VlGroupDescriptor {
+    /** Стабильный id (ссылается `VlHandlerDescriptor.group`). */
     id: string;
-    /** Название для интерфейса (локализовано плагином-источником). */
-    title: string;
+    /** Локализованное название (приоритет). */
+    title?: string;
+    /** i18n-ключ названия (задел под общий слой i18n). */
+    titleKey?: string;
     icon?: string;
+    order?: number;
 }
 
-/** Обработчик внешнего плагина — кнопка панели. */
-export interface VlApiHandler {
-    /** Полный id команды Obsidian (`<plugin>:<command>`). */
-    command: string;
-    /** Название кнопки (локализовано плагином-источником). */
-    title: string;
-    /** id группы из `groups` (иначе — группа по id плагина). */
-    group?: string;
+/** Описание обработчика внешнего плагина. */
+export interface VlHandlerDescriptor {
+    /** Стабильный id (внутри плагина). */
+    id: string;
+    /** Локализованное название (приоритет). */
+    title?: string;
+    /** i18n-ключ названия. */
+    titleKey?: string;
+    /** Локализованное описание. */
+    desc?: string;
+    descKey?: string;
+    /** id группы из `groups`. */
+    group: string;
     icon?: string;
-    hint?: string;
+    /** Полный id команды Obsidian (для подсказки/отката). */
+    command?: string;
+    /** Доступность обработчика в контексте. */
+    available?(ctx: VlEditorContext): boolean;
+    /** Выполнить. */
+    run(ctx: VlEditorContext): void | Promise<void>;
 }
 
-/** Дескриптор, публикуемый внешним VL-плагином. */
-export interface VlApiDescriptor {
+/** Провайдер обработчиков, публикуемый внешним плагином. */
+export interface VlHandlersProvider {
+    /** id плагина Obsidian. */
+    pluginId: string;
+    /** Название плагина (для группы по умолчанию). */
+    pluginName: string;
     /** Версия контракта (semver). */
-    version: string;
-    groups?: VlApiGroup[];
-    handlers: VlApiHandler[];
+    version?: string;
+    groups?: VlGroupDescriptor[];
+    handlers: VlHandlerDescriptor[];
 }
 
-/** Runtime-API `vl-tools` (доступно как `plugin.vlApi`). */
+/** Runtime-API `vl-tools` (доступно как `plugin.api`). */
 export interface VlApi {
     readonly version: string;
-    /** Регистрирует обработчики внешнего плагина по его id. */
-    registerHandlers(pluginId: string, descriptor: VlApiDescriptor): void;
-    /** Снимает регистрацию (например, при выгрузке плагина). */
+    /** Регистрирует обработчики внешнего плагина. */
+    registerHandlers(provider: VlHandlersProvider): void;
+    /** Снимает регистрацию по id плагина. */
     unregisterHandlers(pluginId: string): void;
 }
 
@@ -66,22 +98,25 @@ function major(version: string): number {
     return Number.isFinite(value) ? value : -1;
 }
 
-/** Совместима ли версия дескриптора с текущим контрактом (по мажору). */
+/** Совместима ли версия провайдера с текущим контрактом (по мажору). */
 export function isCompatibleVersion(version: string): boolean {
     return major(version) === major(VL_API_VERSION);
 }
 
 /**
- * Проверяет и очищает дескриптор. Возвращает `null`, если он непригоден
- * (несовместимая версия, нет валидных обработчиков).
+ * Проверяет и очищает провайдер. Возвращает `null`, если он непригоден
+ * (нет `pluginId`, несовместимая версия, нет валидных обработчиков).
  */
-export function parseDescriptor(raw: unknown): VlApiDescriptor | null {
+export function parseProvider(raw: unknown): VlHandlersProvider | null {
     if (!raw || typeof raw !== 'object') return null;
     const obj = raw as Record<string, unknown>;
-    const version = String(obj.version ?? '');
+    const pluginId = String(obj.pluginId ?? '').trim();
+    if (!pluginId) return null;
+
+    const version = obj.version !== undefined ? String(obj.version) : VL_API_VERSION;
     if (!isCompatibleVersion(version)) return null;
 
-    const groups: VlApiGroup[] = [];
+    const groups: VlGroupDescriptor[] = [];
     if (Array.isArray(obj.groups)) {
         for (const item of obj.groups) {
             if (!item || typeof item !== 'object') continue;
@@ -90,83 +125,104 @@ export function parseDescriptor(raw: unknown): VlApiDescriptor | null {
             if (!id) continue;
             groups.push({
                 id,
-                title: String(group.title ?? id).trim() || id,
+                title: group.title !== undefined ? String(group.title) : undefined,
+                titleKey: group.titleKey !== undefined ? String(group.titleKey) : undefined,
                 icon: group.icon !== undefined ? String(group.icon) : undefined,
+                order: typeof group.order === 'number' ? group.order : undefined,
             });
         }
     }
 
-    const handlers: VlApiHandler[] = [];
+    const handlers: VlHandlerDescriptor[] = [];
     if (Array.isArray(obj.handlers)) {
         for (const item of obj.handlers) {
             if (!item || typeof item !== 'object') continue;
             const handler = item as Record<string, unknown>;
-            const command = String(handler.command ?? '').trim();
-            if (!command) continue;
+            const id = String(handler.id ?? '').trim();
+            if (!id || typeof handler.run !== 'function') continue;
             handlers.push({
-                command,
-                title: String(handler.title ?? command).trim() || command,
-                group: handler.group !== undefined ? String(handler.group) : undefined,
+                id,
+                title: handler.title !== undefined ? String(handler.title) : undefined,
+                titleKey: handler.titleKey !== undefined ? String(handler.titleKey) : undefined,
+                desc: handler.desc !== undefined ? String(handler.desc) : undefined,
+                descKey: handler.descKey !== undefined ? String(handler.descKey) : undefined,
+                group: String(handler.group ?? 'external'),
                 icon: handler.icon !== undefined ? String(handler.icon) : undefined,
-                hint: handler.hint !== undefined ? String(handler.hint) : undefined,
+                command: handler.command !== undefined ? String(handler.command) : undefined,
+                available: typeof handler.available === 'function'
+                    ? (handler.available as (ctx: VlEditorContext) => boolean)
+                    : undefined,
+                run: handler.run as (ctx: VlEditorContext) => void | Promise<void>,
             });
         }
     }
 
     if (handlers.length === 0) return null;
-    return { version, groups, handlers };
+    return {
+        pluginId,
+        pluginName: String(obj.pluginName ?? pluginId),
+        version,
+        groups,
+        handlers,
+    };
 }
 
-/** Пункт панели, полученный из дескриптора внешнего плагина. */
+/** Пункт панели, полученный из провайдера внешнего плагина. */
 export interface ExternalToolbarItem {
-    command: string;
+    /** Уникальный id действия. */
+    id: string;
     title: string;
     category: string;
     icon: string;
-    hint: string;
+    /** id команды Obsidian (если задан). */
+    command?: string;
+    available?(ctx: VlEditorContext): boolean;
+    run(ctx: VlEditorContext): void | Promise<void>;
 }
 
-/** Разворачивает дескриптор в пункты панели (категория — группа или id плагина). */
-export function externalToolbarItems(pluginId: string, descriptor: VlApiDescriptor): ExternalToolbarItem[] {
-    const groups = new Map((descriptor.groups ?? []).map((group) => [group.id, group]));
-    return descriptor.handlers.map((handler) => {
-        const group = handler.group ? groups.get(handler.group) : undefined;
+/** Разворачивает провайдер в пункты панели (категория — группа или имя плагина). */
+export function providerToolbarItems(provider: VlHandlersProvider): ExternalToolbarItem[] {
+    const groups = new Map((provider.groups ?? []).map((group) => [group.id, group]));
+    return provider.handlers.map((handler) => {
+        const group = groups.get(handler.group);
         return {
-            command: handler.command,
-            title: handler.title,
-            category: group?.title ?? pluginId,
+            id: `${provider.pluginId}:${handler.id}`,
+            title: handler.title || handler.titleKey || handler.id,
+            category: group?.title || group?.titleKey || provider.pluginName || provider.pluginId,
             icon: handler.icon ?? group?.icon ?? 'puzzle',
-            hint: handler.command,
+            command: handler.command,
+            available: handler.available ? (ctx) => handler.available!(ctx) : undefined,
+            run: (ctx) => handler.run(ctx),
         };
     });
 }
 
-/** Хранилище дескрипторов внешних плагинов (в рантайме, без персистентности). */
+/** Хранилище провайдеров внешних плагинов (в рантайме, без персистентности). */
 export class ExternalHandlerRegistry {
-    private readonly byPlugin = new Map<string, VlApiDescriptor>();
+    private readonly byPlugin = new Map<string, VlHandlersProvider>();
 
-    /** Регистрирует дескриптор плагина (невалидный — игнорируется). */
-    register(pluginId: string, descriptor: VlApiDescriptor): void {
-        const clean = parseDescriptor(descriptor);
-        if (clean) this.byPlugin.set(pluginId, clean);
+    /** Регистрирует провайдер (невалидный — игнорируется). */
+    register(provider: VlHandlersProvider): void {
+        const clean = parseProvider(provider);
+        if (clean) this.byPlugin.set(clean.pluginId, clean);
     }
 
-    /** Снимает регистрацию плагина. */
+    /** Снимает регистрацию. */
     unregister(pluginId: string): void {
         this.byPlugin.delete(pluginId);
     }
 
-    /** Все дескрипторы (в порядке регистрации). */
-    list(): { pluginId: string; descriptor: VlApiDescriptor }[] {
-        return [...this.byPlugin.entries()].map(([pluginId, descriptor]) => ({ pluginId, descriptor }));
+    /** Все провайдеры (в порядке регистрации). */
+    list(): VlHandlersProvider[] {
+        return [...this.byPlugin.values()];
     }
 }
 
-/** Создаёт публичный `vlApi` вокруг реестра дескрипторов. */
+/** Создаёт публичный `api` вокруг реестра провайдеров. */
 export function createVlApi(registry: ExternalHandlerRegistry): VlApi {
     return {
         version: VL_API_VERSION,
-        registerHandlers: (pluginId, descriptor) => registry.register(pluginId, descriptor),
+        registerHandlers: (provider) => registry.register(provider),
         unregisterHandlers: (pluginId) => registry.unregister(pluginId),
     };
 }

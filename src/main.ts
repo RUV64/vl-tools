@@ -35,7 +35,7 @@ import { organizeActions } from './toolbar/model';
 import {
     createVlApi,
     ExternalHandlerRegistry,
-    externalToolbarItems,
+    providerToolbarItems,
     type VlApi,
 } from './vl-api';
 import {
@@ -63,7 +63,7 @@ export default class VlToolsPlugin extends Plugin {
     /** Реестр обработчиков (команды, тулбар, контекстное меню). */
     registry!: HandlerRegistry;
     /** Runtime-API VL-контракта для внешних плагинов (см. `vl-api.ts`). */
-    vlApi!: VlApi;
+    api!: VlApi;
     /** Дескрипторы внешних VL-плагинов. */
     private readonly externalHandlers = new ExternalHandlerRegistry();
     private floatingToolbar: FloatingToolbar | null = null;
@@ -72,7 +72,7 @@ export default class VlToolsPlugin extends Plugin {
         await this.loadSettings();
         this.addSettingTab(new VlToolsSettingTab(this.app, this));
 
-        this.vlApi = createVlApi(this.externalHandlers);
+        this.api = createVlApi(this.externalHandlers);
 
         // Обработчики → команды Obsidian (`vl-tools:<command>`).
         this.registry = new HandlerRegistry();
@@ -206,18 +206,21 @@ export default class VlToolsPlugin extends Plugin {
             });
         }
 
-        // Дескрипторы внешних VL-плагинов (уровень 1): кнопки с группами/иконками.
+        // Провайдеры внешних VL-плагинов (уровень 1): кнопки с группами/иконками.
         const knownExternal = new Set(this.settings.externalCommands.map((command) => command.id));
-        for (const { pluginId, descriptor } of this.externalHandlers.list()) {
-            for (const item of externalToolbarItems(pluginId, descriptor)) {
-                if (knownExternal.has(item.command)) continue;
+        for (const provider of this.externalHandlers.list()) {
+            for (const item of providerToolbarItems(provider)) {
+                if (item.command && knownExternal.has(item.command)) continue;
                 actions.push({
-                    id: `command:${item.command}`,
+                    id: `handler-ext:${item.id}`,
                     category: item.category,
-                    label: item.title || appCommandName(this.app, item.command),
-                    hint: item.hint,
+                    label: item.title,
+                    hint: item.command,
                     icon: item.icon,
-                    run: () => this.runExternalCommand(item.command),
+                    run: () => {
+                        const editor = this.activeEditor();
+                        void item.run({ editor, selection: editor?.getSelection() ?? '' });
+                    },
                 });
             }
         }
@@ -265,8 +268,8 @@ export default class VlToolsPlugin extends Plugin {
         for (const command of this.settings.externalCommands) {
             present.add(command.category || EXTERNAL_CATEGORY);
         }
-        for (const { pluginId, descriptor } of this.externalHandlers.list()) {
-            for (const item of externalToolbarItems(pluginId, descriptor)) present.add(item.category);
+        for (const provider of this.externalHandlers.list()) {
+            for (const item of providerToolbarItems(provider)) present.add(item.category);
         }
         for (const handler of this.registry.list()) {
             if (!handler.toolbar) continue;
