@@ -202,6 +202,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             group: 'blocks', kind: 'command', icon: 'message-square', toolbar: true,
             run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, calloutBlock(ctx.editor.getSelection())); },
         },
+        {
+            id: 'table-of-contents', command: 'table-of-contents', titleKey: 'blocks.toc',
+            group: 'blocks', kind: 'command', icon: 'list-tree', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertTableOfContents(ctx.editor); },
+        },
 
         // ── Таблицы: выравнивание ───────────────────────────────────────────
         ...TABLE_ALIGNS.map((item): VlHandler => ({
@@ -253,6 +258,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             id: 'table-sort', command: 'table-sort', titleKey: 'tables.sort',
             group: 'tables', kind: 'command', icon: 'arrow-up-down', toolbar: true,
             run: (ctx) => { if (ctx.editor) plugin.tableSort(ctx.editor); },
+        },
+        {
+            id: 'table-toggle-header', command: 'table-toggle-header', titleKey: 'tables.toggleHeader',
+            group: 'tables', kind: 'command', icon: 'heading', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.tableToggleHeader(ctx.editor); },
         },
 
         {

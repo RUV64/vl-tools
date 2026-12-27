@@ -12,7 +12,8 @@ import { copyFormatLabel, CopyFormat, formatCopy } from './clipboard';
 import { appCommandName, executeAppCommand } from './command-picker-modal';
 import { EXTERNAL_CATEGORY, parseExternalCommands } from './external';
 import { toggleInline, type InlineMark } from './format/inline';
-import { deleteColumn, deleteRow, insertColumn, insertRow, insertRowAbove, rebuildTable, sortRows } from './format/table-edit';
+import { deleteColumn, deleteRow, insertColumn, insertRow, insertRowAbove, rebuildTable, sortRows, toggleHeaderRow } from './format/table-edit';
+import { buildToc } from './format/toc';
 import { FloatingToolbar } from './floating-toolbar';
 import { iconFor, RECENT_CATEGORY } from './icons';
 import { resolveLocale, setLocale, t } from './i18n';
@@ -623,6 +624,21 @@ export default class VlToolsPlugin extends Plugin {
     /** Сортирует строки таблицы у курсора по первому столбцу (возрастание). */
     tableSort(editor: Editor): void {
         this.editTable(editor, (rows) => sortRows(rows, 0, 1));
+    }
+
+    /** Переключает наличие шапки таблицы у курсора. */
+    tableToggleHeader(editor: Editor): void {
+        this.editTable(editor, (rows) => toggleHeaderRow(rows));
+    }
+
+    /** Вставляет оглавление заметки в позицию курсора. */
+    insertTableOfContents(editor: Editor): void {
+        const toc = buildToc(editor.getValue());
+        if (!toc) {
+            new Notice(t('notice.noHeadings'));
+            return;
+        }
+        this.insertText(editor, toc);
     }
 
     /** Применяет трансформер к выделению. */

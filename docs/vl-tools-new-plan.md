@@ -448,11 +448,12 @@ JS-строк).
    **регистр** (4), **заголовки** (`h1`–`h6`, `paragraph`), **списки**
    (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`, `outdent`,
    `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`, `code-block`,
-   `footnote`, `date`, `time`, `table`, `link`, `image`, `math`, `callout`) и
-   **таблицы** (`table-align-*`, `table-insert-row`/`-row-above`, `table-delete-row`,
-   `table-insert-column`/`-column-left`, `table-delete-column`, `table-sort`) —
+   `footnote`, `date`, `time`, `table`, `link`, `image`, `math`, `callout`,
+   `table-of-contents`) и **таблицы** (`table-align-*`, `table-insert-row`/`-row-above`,
+   `table-delete-row`, `table-insert-column`/`-column-left`, `table-delete-column`,
+   `table-sort`, `table-toggle-header`) —
    команды + кнопки панели (обработчики с `toolbar`), подсветка по `isActive`.
-   Тесты 120 → 178. Осталось: расширение (прочие блоки — оглавление, нумерация).
+   Тесты 120 → 187. Осталось: расширение (прочие блоки по потребности).
 
 ---
 

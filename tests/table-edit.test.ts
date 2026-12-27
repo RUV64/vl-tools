@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { appendColumn, deleteColumn, deleteLastColumn, deleteRow, insertColumn, insertRow, insertRowAbove, rebuildTable, sortRows } from '../src/format/table-edit';
+import { appendColumn, deleteColumn, deleteLastColumn, deleteRow, hasHeaderRow, insertColumn, insertRow, insertRowAbove, rebuildTable, sortRows, toggleHeaderRow } from '../src/format/table-edit';
 
 const ROWS = [['a', 'b'], ['---', '---'], ['1', '2']];
 
@@ -86,4 +86,16 @@ test('sortRows: числовая колонка — численно', () => {
 test('sortRows: одна строка данных — без изменений', () => {
     const rows = [['a'], ['---'], ['1']];
     assert.deepEqual(sortRows(rows, 0, 1), rows);
+});
+
+test('hasHeaderRow', () => {
+    assert.equal(hasHeaderRow([['a'], ['---'], ['1']]), true);
+    assert.equal(hasHeaderRow([[''], ['---'], ['1']]), false);
+});
+
+test('toggleHeaderRow: убирает и возвращает шапку', () => {
+    const rows = [['a', 'b'], ['---', '---'], ['1', '2']];
+    const noHeader = toggleHeaderRow(rows);
+    assert.equal(rebuildTable(noHeader), '|  |  |\n| --- | --- |\n| a | b |\n| 1 | 2 |');
+    assert.equal(rebuildTable(toggleHeaderRow(noHeader)), '| a | b |\n| --- | --- |\n| 1 | 2 |');
 });

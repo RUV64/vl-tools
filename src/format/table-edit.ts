@@ -94,6 +94,31 @@ function cellNumber(value: string): number | null {
     return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** Есть ли у таблицы непустая строка-заголовок. */
+export function hasHeaderRow(rows: string[][]): boolean {
+    return (rows[0] ?? []).some((cell) => cell.trim().length > 0);
+}
+
+/**
+ * Переключает наличие шапки: непустая шапка уходит в первую строку данных
+ * (шапка очищается), пустая шапка забирает первую строку данных.
+ */
+export function toggleHeaderRow(rows: string[][]): string[][] {
+    const norm = normalize(rows);
+    if (norm.length < 2) return rows;
+    if (hasHeaderRow(norm)) {
+        const out = norm.map((row) => [...row]);
+        out.splice(2, 0, [...out[0]]);
+        out[0] = out[0].map(() => '');
+        return out;
+    }
+    if (norm.length < 3) return rows;
+    const out = norm.map((row) => [...row]);
+    out[0] = [...out[2]];
+    out.splice(2, 1);
+    return out;
+}
+
 /**
  * Сортирует строки данных по столбцу `column` (заголовок и разделитель остаются
  * сверху). Числа сравниваются численно, остальное — по алфавиту.

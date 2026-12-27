@@ -80,6 +80,7 @@
   "blocks.image": "Image",
   "blocks.math": "Formula",
   "blocks.callout": "Callout",
+  "blocks.toc": "Table of contents",
   "blocks.time": "Time",
   "blocks.table": "Table",
   "tables.alignLeft": "Align left",
@@ -92,6 +93,7 @@
   "tables.insertColumnLeft": "Add column left",
   "tables.deleteColumn": "Delete column",
   "tables.sort": "Sort by first column",
+  "tables.toggleHeader": "Toggle table header",
 
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "plain text",
@@ -117,6 +119,7 @@
   "notice.noChanges": "VL Tools: {label} — no changes.",
   "notice.blocksChanged": "VL Tools: {label} — blocks changed: {count}.",
   "notice.noActiveFile": "VL Tools: no active file.",
+  "notice.noHeadings": "VL Tools: the note has no headings.",
   "notice.noChangesShort": "VL Tools: no changes.",
   "notice.blocksChangedShort": "VL Tools: blocks changed — {count}.",
   "notice.noBreak": "VL Tools: non-breaking wrapping applied.",

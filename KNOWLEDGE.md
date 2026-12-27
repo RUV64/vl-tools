@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 179
+- **Тесты ядра:** 187
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 179 тестов
+pnpm test            # node --test — 187 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -65,7 +65,8 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `format/lines.ts` | строки выделения: `applyHeading`/`isHeadingActive`, `applyList`/`isListActive`, `indentLines`, `toggleQuote`/`isQuoteActive` |
 | `format/blocks.ts` | вставки: `horizontalRule`, `codeBlock`, `footnote`, `link`, `image`, `dateStamp`, `timeStamp`, `emptyTable`, `mathBlock` |
 | `format/table-align.ts` | `alignTable` (выравнивание столбцов) |
-| `format/table-edit.ts` | `rebuildTable`, `insertRow`/`insertRowAbove`, `deleteRow`, `insertColumn`/`appendColumn`, `deleteColumn`/`deleteLastColumn`, `sortRows` |
+| `format/table-edit.ts` | `rebuildTable`, `insertRow`/`insertRowAbove`, `deleteRow`, `insertColumn`/`appendColumn`, `deleteColumn`/`deleteLastColumn`, `sortRows`, `toggleHeaderRow`/`hasHeaderRow` |
+| `format/toc.ts` | оглавление: `extractHeadings`, `buildToc` |
 | `block-edit.ts` | блочные записи: `splitBlocks`, `planBlockEdits`, `applyBlockEdits` |
 | `external.ts` | внешние команды (`ExternalCommand`, `parseExternalCommands`) |
 | `vl-api.ts` | VL-контракт: `VlApi`/`VlHandlersProvider`, `parseProvider`, `providerToolbarItems`, `ExternalHandlerRegistry`, `createVlApi` (см. `docs/vl-contract.md`) |
@@ -130,10 +131,11 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 **списки** (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`,
 `outdent`, `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`,
 `code-block`, `footnote`, `date`, `time`, `table`, `link`, `image`, `math`,
-`callout`) и **таблицы** (`table-align-left/center/right`, `table-insert-row`,
-`table-insert-row-above`, `table-delete-row`, `table-insert-column`,
-`table-insert-column-left`, `table-delete-column`, `table-sort`) — по позиции
-курсора. Часть команд имеет предопределённые горячие клавиши (`handler.shortcut`).
+`callout`, `table-of-contents`) и **таблицы** (`table-align-left/center/right`,
+`table-insert-row`, `table-insert-row-above`, `table-delete-row`,
+`table-insert-column`, `table-insert-column-left`, `table-delete-column`,
+`table-sort`, `table-toggle-header`) — по позиции курсора. Часть команд имеет
+предопределённые горячие клавиши (`handler.shortcut`).
 
 Плюс контекстное меню редактора: умные действия, палитра, типографская чистка.
 
@@ -257,11 +259,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-27 | **Fix запуска:** `addSettingTab` вызывался до создания `registry`, а `getSettingDefinitions()` читает `registry.list()` → падение загрузки. Реестр инициализируется значением поля и до вкладки настроек. Проверено изолированной загрузкой сборки (заглушка Obsidian). |
 | 2026-12-27 | **§5:** горизонтальная панель тулбаров вверху окна (`toolbar/topbar.ts`) — несколько тулбаров (vl-tools + по одному на внешний плагин), вывод подряд с переносом по ширине окна; настройка `topToolbar`. **§5:** предопределённые горячие клавиши (`handler.shortcut` → `hotkeys`, `integration/hotkeys.ts`). **§6:** блок `callout`. Тесты 174 → 178. |
 | 2026-12-27 | **§5 (UX):** меню вкладок — над тулбаром; всплывающие подсказки (пояснение + пример, `attachTooltip`); подменю для регистра/заголовков/списков/спецсимволов (`groupToolbarItems`, `createMenuButton`). Тесты 178 → 179. |
+| 2026-12-27 | **§6:** переключение шапки таблицы (`table-toggle-header`, `toggleHeaderRow`) и оглавление (`table-of-contents`, `format/toc.ts`). Тесты 179 → 187. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 179.
+  (`gh`). Версия 2.0.0; тесты 187.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

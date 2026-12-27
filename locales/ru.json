@@ -80,6 +80,7 @@
   "blocks.image": "Изображение",
   "blocks.math": "Формула",
   "blocks.callout": "Выноска",
+  "blocks.toc": "Оглавление",
   "blocks.time": "Время",
   "blocks.table": "Таблица",
   "tables.alignLeft": "Выровнять по левому краю",
@@ -92,6 +93,7 @@
   "tables.insertColumnLeft": "Добавить столбец слева",
   "tables.deleteColumn": "Удалить столбец",
   "tables.sort": "Сортировать по первому столбцу",
+  "tables.toggleHeader": "Переключить шапку таблицы",
 
   "copyFormats.markdown": "Markdown",
   "copyFormats.plain": "обычный текст",
@@ -117,6 +119,7 @@
   "notice.noChanges": "VL Tools: {label} — изменений нет.",
   "notice.blocksChanged": "VL Tools: {label} — блоков изменено: {count}.",
   "notice.noActiveFile": "VL Tools: нет активного файла.",
+  "notice.noHeadings": "VL Tools: в заметке нет заголовков.",
   "notice.noChangesShort": "VL Tools: изменений нет.",
   "notice.blocksChangedShort": "VL Tools: блоков изменено — {count}.",
   "notice.noBreak": "VL Tools: запрет переноса применён.",
