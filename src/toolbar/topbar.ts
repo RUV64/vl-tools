@@ -1,16 +1,17 @@
 import { t } from '../i18n';
 import type VlToolsPlugin from '../main';
-import { createActionButton } from '../toolbar-action';
-import { filterByTab } from './model';
+import { createActionButton, createMenuButton, type ToolbarAction } from '../toolbar-action';
+import { filterByTab, groupToolbarItems } from './model';
 import { DEFAULT_TAB, TABS } from './tabs';
 
 /**
  * Горизонтальная панель тулбаров вверху окна.
  *
- * Несколько тулбаров (`vl-tools` и по одному на внешний VL-плагин) выводятся
- * подряд. Ширина панели не превышает ширину окна: кнопки и целые тулбары
- * переносятся на следующую строку (CSS `flex-wrap`). Первый тулбар (`vl-tools`)
- * имеет вкладки; остальные — полосы кнопок плагина.
+ * Сверху — **меню вкладок** (Главная/Вставка/…), под ним — **тулбары**
+ * (`vl-tools` и по одному на внешний VL-плагин). Ширина не превышает ширину
+ * окна: кнопки и тулбары переносятся на следующую строку. Похожие кнопки
+ * (регистр, заголовки, списки, спецсимволы) свёрнуты в **подменю**; при
+ * наведении — подсказка с пояснением и примером.
  */
 export class TopToolbar {
     private el: HTMLElement | null = null;
@@ -57,28 +58,43 @@ export class TopToolbar {
         el.empty();
 
         const display = this.plugin.settings.toolbarDisplay;
-        for (const toolbar of this.plugin.getToolbars()) {
-            const group = el.createDiv({ cls: 'vl-tools-bar-toolbar' });
+        const toolbars = this.plugin.getToolbars();
+        const tools = toolbars.find((toolbar) => toolbar.id === 'vl-tools');
+
+        // 1. Меню вкладок — над тулбарами.
+        const tabs = el.createDiv({ cls: 'vl-tools-bar-tabs' });
+        if (tools) this.renderTabs(tabs, tools.actions);
+
+        // 2. Тулбары (vl-tools + по одному на внешний плагин) с переносом.
+        const rows = el.createDiv({ cls: 'vl-tools-bar-toolbars' });
+        for (const toolbar of toolbars) {
+            const group = rows.createDiv({ cls: 'vl-tools-bar-toolbar' });
             group.createSpan({ cls: 'vl-tools-bar-title', text: toolbar.title });
 
-            let actions = toolbar.actions;
-            if (toolbar.id === 'vl-tools') {
-                const present = new Set(actions.map((action) => action.tab ?? 'insert'));
-                const tabs = group.createDiv({ cls: 'vl-tools-bar-tabs' });
-                for (const tab of TABS) {
-                    if (!present.has(tab.id)) continue;
-                    const button = tabs.createEl('button', { cls: 'vl-tools-bar-tab', text: t(tab.titleKey) });
-                    if (tab.id === this.tab) button.addClass('is-active');
-                    button.addEventListener('click', () => {
-                        this.tab = tab.id;
-                        this.render();
-                    });
-                }
-                actions = filterByTab(actions, this.tab);
-            }
+            const actions = toolbar.id === 'vl-tools' ? filterByTab(toolbar.actions, this.tab) : toolbar.actions;
+            const zone = group.createDiv({ cls: 'vl-tools-bar-actions' });
 
-            const buttons = group.createDiv({ cls: 'vl-tools-bar-actions' });
-            for (const action of actions) createActionButton(buttons, action, display);
+            // 3. Похожие кнопки — в подменю.
+            for (const item of groupToolbarItems(actions)) {
+                if (item.kind === 'menu') {
+                    createMenuButton(zone, { label: item.title, icon: item.icon, items: item.items }, display);
+                } else {
+                    for (const action of item.actions) createActionButton(zone, action, display);
+                }
+            }
+        }
+    }
+
+    private renderTabs(root: HTMLElement, actions: ToolbarAction[]): void {
+        const present = new Set(actions.map((action) => action.tab ?? 'insert'));
+        for (const tab of TABS) {
+            if (!present.has(tab.id)) continue;
+            const button = root.createEl('button', { cls: 'vl-tools-bar-tab', text: t(tab.titleKey) });
+            if (tab.id === this.tab) button.addClass('is-active');
+            button.addEventListener('click', () => {
+                this.tab = tab.id;
+                this.render();
+            });
         }
     }
 }

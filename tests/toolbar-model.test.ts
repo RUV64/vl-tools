@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { ToolbarAction } from '../src/toolbar-action';
-import { filterByTab, groupActions, matchesQuery, organizeActions } from '../src/toolbar/model';
+import { DEFAULT_MENU_GROUPS, filterByTab, groupToolbarItems, groupActions, matchesQuery, organizeActions } from '../src/toolbar/model';
 
 function action(id: string, category: string, label = id, hint?: string): ToolbarAction {
     return { id, category, label, hint, run: () => { /* noop */ } };
@@ -52,6 +52,23 @@ test('filterByTab: оставляет действия вкладки', () => {
     ];
     assert.deepEqual(filterByTab(actions, 'main').map((a) => a.id), ['a']);
     assert.deepEqual(filterByTab(actions, 'insert').map((a) => a.id), ['b', 'c']);
+});
+
+test('groupToolbarItems: сворачивает группы меню, остальные — кнопками', () => {
+    assert.ok(DEFAULT_MENU_GROUPS.has('case'));
+    const actions: ToolbarAction[] = [
+        { id: 'a', category: 'Регистр', groupId: 'case', label: 'A', run: () => {} },
+        { id: 'b', category: 'Регистр', groupId: 'case', label: 'B', run: () => {} },
+        { id: 'c', category: 'Прочее', groupId: 'other', label: 'C', run: () => {} },
+    ];
+    const items = groupToolbarItems(actions);
+    assert.equal(items.length, 2);
+    assert.equal(items[0].kind, 'menu');
+    if (items[0].kind === 'menu') {
+        assert.equal(items[0].title, 'Регистр');
+        assert.deepEqual(items[0].items.map((a) => a.id), ['a', 'b']);
+    }
+    assert.equal(items[1].kind, 'buttons');
 });
 
 test('organizeActions: режим «только избранное»', () => {

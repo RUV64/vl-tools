@@ -14,6 +14,40 @@ export interface ToolbarModel {
     actions: ToolbarAction[];
 }
 
+/** Группы, сворачиваемые в подменю (по `groupId`). */
+export const DEFAULT_MENU_GROUPS: ReadonlySet<string> = new Set(['case', 'headings', 'lists', 'symbols']);
+
+/** Элемент вывода тулбара: подменю или ряд кнопок. */
+export type ToolbarItem =
+    | { kind: 'menu'; groupId: string; title: string; icon?: string; items: ToolbarAction[] }
+    | { kind: 'buttons'; actions: ToolbarAction[] };
+
+/**
+ * Группирует действия тулбара: подряд идущие действия одной категории, чья
+ * группа в `menuGroups`, сворачиваются в подменю; остальные — ряд кнопок.
+ */
+export function groupToolbarItems(
+    actions: ToolbarAction[],
+    menuGroups: ReadonlySet<string> = DEFAULT_MENU_GROUPS,
+): ToolbarItem[] {
+    const items: ToolbarItem[] = [];
+    let i = 0;
+    while (i < actions.length) {
+        const category = actions[i].category;
+        let j = i;
+        while (j < actions.length && actions[j].category === category) j += 1;
+        const run = actions.slice(i, j);
+        const groupId = run[0].groupId;
+        if (groupId && menuGroups.has(groupId)) {
+            items.push({ kind: 'menu', groupId, title: category, icon: run[0].icon, items: run });
+        } else {
+            items.push({ kind: 'buttons', actions: run });
+        }
+        i = j;
+    }
+    return items;
+}
+
 /** Настройки организации панели. */
 export interface ToolbarOrganizeOptions {
     /** Порядок групп (по `getToolbarCategories()`). */

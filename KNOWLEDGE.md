@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 178
+- **Тесты ядра:** 179
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 178 тестов
+pnpm test            # node --test — 179 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -95,7 +95,7 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `commands.ts` | `registerHandlerCommands` — обработчики → команды Obsidian (+ `hotkeys` из `handler.shortcut`) |
 | `hotkeys.ts` | `parseShortcut` — разбор `Mod+Shift+B` в горячую клавишу Obsidian |
 | `builtin.ts` | `createBuiltinHandlers(plugin)` — встроенные обработчики |
-| `toolbar/model.ts` | организация панели (чистая): `organizeActions`, `groupActions`, `matchesQuery`, `filterByTab` |
+| `toolbar/model.ts` | организация панели (чистая): `organizeActions`, `groupActions`, `matchesQuery`, `filterByTab`, `groupToolbarItems` |
 | `toolbar/tabs.ts` | вкладки панели (`TABS`) и «группа → вкладка» (`tabForGroup`) |
 | `toolbar/reorder.ts` | `moveItem` — перестановка элементов (drag-and-drop команд) |
 | `toolbar/topbar.ts` | горизонтальная панель тулбаров вверху окна (несколько тулбаров, перенос) |
@@ -145,10 +145,13 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 (`actionOrder` — перетаскиванием в настройках, `toolbar/reorder.ts`), «Недавние»,
 избранное, следование за курсором, **режим отображения** кнопок (`toolbarDisplay`),
 **набор иконок** (`iconSet`: Lucide / компактный / геометрический / цветной SVG).
-**Горизонтальная панель** (`toolbar/topbar.ts`, настройка `topToolbar`): полоса
-тулбаров вверху окна. Несколько тулбаров — `vl-tools` (с вкладками) и по одному
-на внешний VL-плагин (`getToolbars()`); выводятся подряд, при нехватке ширины
-переносятся на следующую строку; ширина не превышает ширину окна.
+**Горизонтальная панель** (`toolbar/topbar.ts`, настройка `topToolbar`):
+сверху — **меню вкладок** (Главная/Вставка/…), под ним — **тулбары**
+(`vl-tools` и по одному на внешний VL-плагин, `getToolbars()`); выводятся подряд,
+при нехватке ширины переносятся на следующую строку, ширина не превышает окна.
+Похожие кнопки (регистр, заголовки, списки, спецсимволы) свёрнуты в **подменю**
+(`groupToolbarItems`); при наведении — **подсказка**: пояснение и пример
+(`attachTooltip`).
 
 Вывод панели и плавающего тулбара идёт через общую модель (`toolbar/model.ts`).
 Иконки — Lucide (`icons.ts`); подсветка активного форматирования — `action.active`
@@ -253,11 +256,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-27 | **Фаза 3:** порядок команд **перетаскиванием** (`toolbar/reorder.ts`, drag-and-drop в настройках вместо стрелок). Тесты 171 → 174. |
 | 2026-12-27 | **Fix запуска:** `addSettingTab` вызывался до создания `registry`, а `getSettingDefinitions()` читает `registry.list()` → падение загрузки. Реестр инициализируется значением поля и до вкладки настроек. Проверено изолированной загрузкой сборки (заглушка Obsidian). |
 | 2026-12-27 | **§5:** горизонтальная панель тулбаров вверху окна (`toolbar/topbar.ts`) — несколько тулбаров (vl-tools + по одному на внешний плагин), вывод подряд с переносом по ширине окна; настройка `topToolbar`. **§5:** предопределённые горячие клавиши (`handler.shortcut` → `hotkeys`, `integration/hotkeys.ts`). **§6:** блок `callout`. Тесты 174 → 178. |
+| 2026-12-27 | **§5 (UX):** меню вкладок — над тулбаром; всплывающие подсказки (пояснение + пример, `attachTooltip`); подменю для регистра/заголовков/списков/спецсимволов (`groupToolbarItems`, `createMenuButton`). Тесты 178 → 179. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 178.
+  (`gh`). Версия 2.0.0; тесты 179.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).
