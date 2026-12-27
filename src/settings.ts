@@ -21,6 +21,8 @@ export interface VlToolsSettings {
     externalCommands: ExternalCommand[];
     /** Открывать панель при запуске Obsidian. */
     toolbarOpenOnStartup: boolean;
+    /** Показывать горизонтальную панель тулбаров вверху окна. */
+    topToolbar: boolean;
     /** Показывать группу «Недавние» в панели. */
     showRecent: boolean;
     /** Недавние действия (id, новые в начале). */
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: VlToolsSettings = {
     snippets: [],
     externalCommands: [],
     toolbarOpenOnStartup: false,
+    topToolbar: true,
     showRecent: true,
     recent: [],
     categoryOrder: [],
@@ -167,6 +170,15 @@ export class VlToolsSettingTab extends PluginSettingTab {
                             this.plugin.settings.toolbarOpenOnStartup = value;
                             await this.plugin.saveSettings();
                         }));
+                },
+            },
+            {
+                name: t('settings.panel.top.name'),
+                desc: t('settings.panel.top.desc'),
+                render: (setting) => {
+                    setting.addToggle((toggle) => toggle
+                        .setValue(this.plugin.settings.topToolbar)
+                        .onChange((value) => { this.plugin.setTopToolbar(value); }));
                 },
             },
             {

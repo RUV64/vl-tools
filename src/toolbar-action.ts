@@ -11,6 +11,8 @@ export interface ToolbarAction {
     category: string;
     /** Вкладка панели (см. `toolbar/tabs.ts`). */
     tab?: string;
+    /** Тулбар-источник (см. `ToolbarModel`); по умолчанию — `vl-tools`. */
+    toolbarId?: string;
     label: string;
     hint?: string;
     /** Имя иконки Lucide (см. `icons.ts`). */

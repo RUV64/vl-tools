@@ -1,5 +1,5 @@
 import { copyFormatLabel, toPlainText, type CopyFormat } from '../clipboard';
-import { codeBlock, dateStamp, emptyTable, footnote, horizontalRule, image, link, mathBlock, timeStamp } from '../format/blocks';
+import { codeBlock, calloutBlock, dateStamp, emptyTable, footnote, horizontalRule, image, link, mathBlock, timeStamp } from '../format/blocks';
 import { toLowerCase, toSentenceCase, toTitleCase, toUpperCase } from '../format/case';
 import { INLINE_MARKS, isInlineActive } from '../format/inline';
 import {
@@ -197,6 +197,11 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
             group: 'blocks', kind: 'command', icon: 'sigma', toolbar: true,
             run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, mathBlock(ctx.editor.getSelection())); },
         },
+        {
+            id: 'callout', command: 'callout', titleKey: 'blocks.callout',
+            group: 'blocks', kind: 'command', icon: 'message-square', toolbar: true,
+            run: (ctx) => { if (ctx.editor) plugin.insertText(ctx.editor, calloutBlock(ctx.editor.getSelection())); },
+        },
 
         // ── Таблицы: выравнивание ───────────────────────────────────────────
         ...TABLE_ALIGNS.map((item): VlHandler => ({
@@ -301,7 +306,7 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
         },
         {
             id: 'escape-markdown', command: 'escape-markdown', titleKey: 'commands.escapeMarkdown',
-            group: 'paragraph', kind: 'command', icon: 'code', requiresSelection: true,
+            group: 'paragraph', kind: 'command', icon: 'code', requiresSelection: true, shortcut: 'Mod+Shift+E',
             run: (ctx) => { if (ctx.editor) plugin.transform(ctx.editor, escapeMarkdown, t('action.escaped')); },
         },
         {
@@ -311,7 +316,7 @@ export function createBuiltinHandlers(plugin: VlToolsPlugin): VlHandler[] {
         },
         {
             id: 'typographer', command: 'typographer', titleKey: 'commands.typographer',
-            group: 'review', kind: 'command', icon: 'sparkles', requiresSelection: true,
+            group: 'review', kind: 'command', icon: 'sparkles', requiresSelection: true, shortcut: 'Mod+Shift+T',
             run: (ctx) => {
                 if (ctx.editor) plugin.transform(ctx.editor, typographer, t('action.typographer'));
             },

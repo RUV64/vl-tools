@@ -32,10 +32,11 @@ import { ActionSuggestModal } from './suggest-modal';
 import { type ToolbarAction } from './toolbar-action';
 import { VL_TOOLS_TOOLBAR_VIEW, VlToolsToolbarView } from './toolbar-view';
 import { parseStringList } from './util';
-import { organizeActions } from './toolbar/model';
+import { organizeActions, type ToolbarModel } from './toolbar/model';
 import { setActiveIconSet } from './toolbar/icon-sets';
 import { registerCustomIcons } from './toolbar/icons';
 import { tabForGroup } from './toolbar/tabs';
+import { TopToolbar } from './toolbar/topbar';
 import {
     createVlApi,
     ExternalHandlerRegistry,
@@ -72,6 +73,7 @@ export default class VlToolsPlugin extends Plugin {
     /** Дескрипторы внешних VL-плагинов. */
     private readonly externalHandlers = new ExternalHandlerRegistry();
     private floatingToolbar: FloatingToolbar | null = null;
+    private topToolbar: TopToolbar | null = null;
 
     async onload(): Promise<void> {
         await this.loadSettings();
@@ -95,6 +97,9 @@ export default class VlToolsPlugin extends Plugin {
         this.addRibbonIcon('grip-horizontal', t('ribbon.floating'), () =>
             this.floatingToolbar?.toggle(),
         );
+
+        this.topToolbar = new TopToolbar(this);
+        if (this.settings.topToolbar) this.topToolbar.open();
 
         if (this.settings.toolbarOpenOnStartup) {
             this.app.workspace.onLayoutReady(() => void this.activateToolbar());
@@ -211,6 +216,7 @@ export default class VlToolsPlugin extends Plugin {
             id: `insert:${item.id}`,
             category: item.category,
             tab: 'insert',
+            toolbarId: 'vl-tools',
             label: item.label,
             hint: item.hint,
             icon: iconFor(item.id, item.category),
@@ -221,6 +227,7 @@ export default class VlToolsPlugin extends Plugin {
                 id: `command:${command.id}`,
                 category: command.category || EXTERNAL_CATEGORY,
                 tab: 'insert',
+                toolbarId: 'vl-tools',
                 label: command.label || appCommandName(this.app, command.id),
                 hint: command.id,
                 icon: command.icon || 'puzzle',
@@ -237,6 +244,7 @@ export default class VlToolsPlugin extends Plugin {
                     id: `handler-ext:${item.id}`,
                     category: item.category,
                     tab: 'insert',
+                    toolbarId: provider.pluginId,
                     label: item.title,
                     hint: item.command,
                     icon: item.icon,
@@ -257,6 +265,7 @@ export default class VlToolsPlugin extends Plugin {
                 id: `handler:${handler.id}`,
                 category: titleKey ? t(titleKey) : handler.group,
                 tab: tabForGroup(handler.group),
+                toolbarId: 'vl-tools',
                 label: t(handler.titleKey, handler.titleParams),
                 hint: handler.descKey ? t(handler.descKey) : undefined,
                 icon: handler.icon ?? 'dot',
@@ -276,6 +285,36 @@ export default class VlToolsPlugin extends Plugin {
             showRecent: this.settings.showRecent,
             recentTitle: RECENT_CATEGORY,
         });
+    }
+
+    /** Тулбары горизонтальной панели: `vl-tools` + по одному на внешний плагин. */
+    getToolbars(): ToolbarModel[] {
+        const actions = this.getToolbarActions();
+        const toolbars: ToolbarModel[] = [
+            {
+                id: 'vl-tools',
+                title: 'VL Tools',
+                actions: actions.filter((action) => (action.toolbarId ?? 'vl-tools') === 'vl-tools'),
+            },
+        ];
+        for (const provider of this.externalHandlers.list()) {
+            const items = actions.filter((action) => action.toolbarId === provider.pluginId);
+            if (items.length > 0) toolbars.push({ id: provider.pluginId, title: provider.pluginName, actions: items });
+        }
+        return toolbars;
+    }
+
+    /** Показать/скрыть горизонтальную панель. */
+    toggleTopToolbar(): void {
+        this.setTopToolbar(!this.settings.topToolbar);
+    }
+
+    /** Включает/выключает горизонтальную панель. */
+    setTopToolbar(on: boolean): void {
+        this.settings.topToolbar = on;
+        void this.saveSettings();
+        if (on) this.topToolbar?.open();
+        else this.topToolbar?.close();
     }
 
     /** Переключает действие в избранном. */
@@ -381,6 +420,7 @@ export default class VlToolsPlugin extends Plugin {
             (leaf.view as VlToolsToolbarView).refresh();
         }
         this.floatingToolbar?.refresh();
+        this.topToolbar?.refresh();
     }
 
     /** Запоминает позицию плавающего тулбара. */

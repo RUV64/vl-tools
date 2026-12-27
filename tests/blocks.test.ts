@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+    calloutBlock,
     codeBlock,
     dateStamp,
     emptyTable,
@@ -54,4 +55,9 @@ test('timeStamp: формат HH:MM', () => {
 test('emptyTable: пустая таблица заданного размера', () => {
     assert.equal(emptyTable(2, 2), '|  |  |\n| --- | --- |\n|  |  |\n|  |  |');
     assert.equal(emptyTable(1, 0), '|  |\n| --- |');
+});
+
+test('calloutBlock: выноска с содержимым', () => {
+    assert.equal(calloutBlock('Заголовок\nтекст'), '> [!note] Заголовок\n> текст');
+    assert.equal(calloutBlock(''), '> [!note] ');
 });

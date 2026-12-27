@@ -30,7 +30,7 @@
 - **Репозиторий:** `~/Документы/vl-tools` → GitHub `RUV64/vl-tools`
 - **id / имя:** `vl-tools` / «VL Tools»
 - **Версия:** `manifest.json` (**2.0.0**); minAppVersion **1.13.0** (старые версии Obsidian не поддерживаются)
-- **Тесты ядра:** 174
+- **Тесты ядра:** 178
 
 ## 2. Команды
 
@@ -38,7 +38,7 @@
 cd ~/Документы/vl-tools
 pnpm install
 pnpm run typecheck   # tsc --noEmit
-pnpm test            # node --test — 174 тестов
+pnpm test            # node --test — 178 тестов
 pnpm run lint        # oxlint (correctness)
 pnpm run lint:obsidian # eslint + eslint-plugin-obsidianmd (правила каталога)
 pnpm run check       # typecheck + test + build
@@ -92,11 +92,13 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 | `context.ts` | `EditorContext` (редактор, выделение, файл), `createContext` |
 | `groups.ts` | группы обработчиков (`GROUPS`: format, symbols, clipboard, case, paragraph, blocks, templates, tables, review, view, config) |
 | `registry.ts` | `HandlerRegistry`: `register/get/list/byGroup` |
-| `commands.ts` | `registerHandlerCommands` — обработчики → команды Obsidian |
+| `commands.ts` | `registerHandlerCommands` — обработчики → команды Obsidian (+ `hotkeys` из `handler.shortcut`) |
+| `hotkeys.ts` | `parseShortcut` — разбор `Mod+Shift+B` в горячую клавишу Obsidian |
 | `builtin.ts` | `createBuiltinHandlers(plugin)` — встроенные обработчики |
 | `toolbar/model.ts` | организация панели (чистая): `organizeActions`, `groupActions`, `matchesQuery`, `filterByTab` |
 | `toolbar/tabs.ts` | вкладки панели (`TABS`) и «группа → вкладка» (`tabForGroup`) |
 | `toolbar/reorder.ts` | `moveItem` — перестановка элементов (drag-and-drop команд) |
+| `toolbar/topbar.ts` | горизонтальная панель тулбаров вверху окна (несколько тулбаров, перенос) |
 | `toolbar/icon-sets.ts` | наборы иконок (`ICON_SETS`: default/compact/geometric/colored), `setActiveIconSet`, `resolveActionIcon` |
 | `toolbar/icons.ts` | кастомные SVG-иконки наборов «geometric» и «colored», `registerCustomIcons` |
 
@@ -127,11 +129,11 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 `title-case`, `sentence-case`), **заголовки** (`h1`–`h6`, `paragraph`) и
 **списки** (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`,
 `outdent`, `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`,
-`code-block`, `footnote`, `date`, `time`, `table`, `link`, `image`, `math`) и
-**таблицы** (`table-align-left/center/right`, `table-insert-row`,
+`code-block`, `footnote`, `date`, `time`, `table`, `link`, `image`, `math`,
+`callout`) и **таблицы** (`table-align-left/center/right`, `table-insert-row`,
 `table-insert-row-above`, `table-delete-row`, `table-insert-column`,
 `table-insert-column-left`, `table-delete-column`, `table-sort`) — по позиции
-курсора.
+курсора. Часть команд имеет предопределённые горячие клавиши (`handler.shortcut`).
 
 Плюс контекстное меню редактора: умные действия, палитра, типографская чистка.
 
@@ -143,6 +145,11 @@ pnpm run deploy      # скопировать release/ в vault (по умолч
 (`actionOrder` — перетаскиванием в настройках, `toolbar/reorder.ts`), «Недавние»,
 избранное, следование за курсором, **режим отображения** кнопок (`toolbarDisplay`),
 **набор иконок** (`iconSet`: Lucide / компактный / геометрический / цветной SVG).
+**Горизонтальная панель** (`toolbar/topbar.ts`, настройка `topToolbar`): полоса
+тулбаров вверху окна. Несколько тулбаров — `vl-tools` (с вкладками) и по одному
+на внешний VL-плагин (`getToolbars()`); выводятся подряд, при нехватке ширины
+переносятся на следующую строку; ширина не превышает ширину окна.
+
 Вывод панели и плавающего тулбара идёт через общую модель (`toolbar/model.ts`).
 Иконки — Lucide (`icons.ts`); подсветка активного форматирования — `action.active`
 (заполняется обработчиками с `isActive`, по мере наполнения в Фазе 6).
@@ -245,11 +252,12 @@ VL-конструкции вставляются командами `vl-markdown
 | 2026-12-27 | **Фаза 6:** таблицы по позиции курсора (`insert-row-above`, `insert-column-left`, `delete-column` по столбцу), блоки `time`/`table` (`timeStamp`, `emptyTable`). **Фаза 3:** порядок отдельных команд (`actionOrder`, стрелки в настройках) и цветной набор иконок (`vltc-*`). Тесты 165 → 171. |
 | 2026-12-27 | **Фаза 3:** порядок команд **перетаскиванием** (`toolbar/reorder.ts`, drag-and-drop в настройках вместо стрелок). Тесты 171 → 174. |
 | 2026-12-27 | **Fix запуска:** `addSettingTab` вызывался до создания `registry`, а `getSettingDefinitions()` читает `registry.list()` → падение загрузки. Реестр инициализируется значением поля и до вкладки настроек. Проверено изолированной загрузкой сборки (заглушка Obsidian). |
+| 2026-12-27 | **§5:** горизонтальная панель тулбаров вверху окна (`toolbar/topbar.ts`) — несколько тулбаров (vl-tools + по одному на внешний плагин), вывод подряд с переносом по ширине окна; настройка `topToolbar`. **§5:** предопределённые горячие клавиши (`handler.shortcut` → `hotkeys`, `integration/hotkeys.ts`). **§6:** блок `callout`. Тесты 174 → 178. |
 
 ## 10. Состояние проекта
 
 - **Репозиторий:** `~/Документы/vl-tools` (GitHub `RUV64/vl-tools`), remote — HTTPS
-  (`gh`). Версия 2.0.0; тесты 174.
+  (`gh`). Версия 2.0.0; тесты 178.
 - **Workflow** `.github/workflows/` — в рабочем дереве, **не запушены** (у токена
   `gh` нет scope `workflow`): `gh auth refresh -s workflow && git push`.
 - Родственный `vl-markdown` — `~/Документы/vlm` (версия 1.3.0).

@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import type VlToolsPlugin from '../main';
 import { createContext, type EditorContext } from './context';
 import type { VlHandler, VlSubcommand } from './handler';
+import { parseShortcut } from './hotkeys';
 
 /**
  * Регистрирует обработчики как команды Obsidian.
@@ -33,14 +34,17 @@ function registerOne(plugin: VlToolsPlugin, handler: VlHandler, sub?: VlSubcomma
         void (sub ? sub.run(ctx) : handler.run?.(ctx));
     };
 
+    const hotkeys = handler.shortcut ? [parseShortcut(handler.shortcut)] : undefined;
+
     if (handler.needsEditor === false) {
-        plugin.addCommand({ id, name, callback: () => run(null) });
+        plugin.addCommand({ id, name, hotkeys, callback: () => run(null) });
         return;
     }
 
     plugin.addCommand({
         id,
         name,
+        hotkeys,
         editorCheckCallback: (checking: boolean, editor: Editor) => {
             const ctx = createContext(plugin.app, editor);
             if (!isAvailable(handler, sub, ctx)) return false;

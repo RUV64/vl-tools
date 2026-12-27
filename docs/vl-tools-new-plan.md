@@ -427,8 +427,11 @@ JS-строк).
    отдельных команд** (`hiddenActions`), **режим отображения** кнопок,
    **наборы иконок** (`toolbar/icon-sets.ts` + `toolbar/icons.ts`: по умолчанию,
    компактный, геометрический и цветной SVG), **порядок команд перетаскиванием**
-   (`actionOrder`, `toolbar/reorder.ts`), подсветка через `action.active`.
-   Тесты 106 → 174.
+   (`actionOrder`, `toolbar/reorder.ts`), **горизонтальная панель тулбаров вверху
+   окна** (`toolbar/topbar.ts`: несколько тулбаров, перенос по ширине),
+   **предопределённые горячие клавиши** (`handler.shortcut` → `hotkeys`),
+   подсветка через `action.active`.
+   Тесты 106 → 178.
 4. **Внешние плагины:** тулбары плагинов + VL-контракт (§9).
    ◑ **Частично** (2026‑12‑26): runtime-API `plugin.api.registerHandlers(provider)`
    (провайдер `{pluginId, pluginName, version, groups, handlers}`, semver по
@@ -444,11 +447,11 @@ JS-строк).
    **регистр** (4), **заголовки** (`h1`–`h6`, `paragraph`), **списки**
    (`bullet-list`, `numbered-list`, `checklist`), **абзац** (`indent`, `outdent`,
    `quote`), **стиль** (`clear-formatting`), **блоки** (`hr`, `code-block`,
-   `footnote`, `date`, `time`, `table`, `link`, `image`, `math`), **таблицы**
-   (`table-align-*`, `table-insert-row`/`-row-above`, `table-delete-row`,
+   `footnote`, `date`, `time`, `table`, `link`, `image`, `math`, `callout`) и
+   **таблицы** (`table-align-*`, `table-insert-row`/`-row-above`, `table-delete-row`,
    `table-insert-column`/`-column-left`, `table-delete-column`, `table-sort`) —
    команды + кнопки панели (обработчики с `toolbar`), подсветка по `isActive`.
-   Тесты 120 → 174. Осталось: расширение (прочие блоки).
+   Тесты 120 → 178. Осталось: расширение (прочие блоки — оглавление, нумерация).
 
 ---
 

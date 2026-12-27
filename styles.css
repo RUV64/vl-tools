@@ -87,6 +87,57 @@
     background: var(--interactive-accent);
 }
 
+/* Горизонтальная панель тулбаров вверху окна. */
+.vl-tools-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em;
+    width: 100%;
+    padding: 0.2em 0.5em;
+    background: var(--background-secondary);
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.vl-tools-bar-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25em;
+    max-width: 100%;
+    padding-right: 0.4em;
+    border-right: 1px solid var(--background-modifier-border);
+}
+
+.vl-tools-bar-title {
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-medium);
+    color: var(--text-muted);
+}
+
+.vl-tools-bar-tabs,
+.vl-tools-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2em;
+}
+
+.vl-tools-bar-tab {
+    padding: 0.1em 0.4em;
+    border: none;
+    border-radius: 4px;
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+    background: var(--background-primary);
+    cursor: pointer;
+}
+
+.vl-tools-bar-tab.is-active {
+    color: var(--text-on-accent);
+    background: var(--interactive-accent);
+}
+
 /* Перетаскивание команд панели в настройках. */
 .vl-tools-reorder .vl-tools-reorder-list {
     display: flex;

@@ -41,6 +41,14 @@ export function mathBlock(selection: string): string {
     return `$$\n${selection}\n$$`;
 }
 
+/** Выноска (callout) с содержимым выделения. */
+export function calloutBlock(selection: string): string {
+    const text = selection.trim();
+    if (!text) return '> [!note] ';
+    const lines = text.split('\n');
+    return [`> [!note] ${lines[0]}`, ...lines.slice(1).map((line) => `> ${line}`)].join('\n');
+}
+
 /** Текущее время `HH:MM`. */
 export function timeStamp(date: Date = new Date()): string {
     const hours = String(date.getHours()).padStart(2, '0');

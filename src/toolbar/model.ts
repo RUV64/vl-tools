@@ -7,6 +7,13 @@ export interface ToolbarSection {
     actions: ToolbarAction[];
 }
 
+/** Тулбар (полоса кнопок): источник действий — `vl-tools` или внешний плагин. */
+export interface ToolbarModel {
+    id: string;
+    title: string;
+    actions: ToolbarAction[];
+}
+
 /** Настройки организации панели. */
 export interface ToolbarOrganizeOptions {
     /** Порядок групп (по `getToolbarCategories()`). */
