@@ -66,7 +66,7 @@ import { TableOptionsModal } from './table-modal';
 export default class VlToolsPlugin extends Plugin {
     settings!: VlToolsSettings;
     /** Реестр обработчиков (команды, тулбар, контекстное меню). */
-    registry!: HandlerRegistry;
+    registry: HandlerRegistry = new HandlerRegistry();
     /** Runtime-API VL-контракта для внешних плагинов (см. `vl-api.ts`). */
     api!: VlApi;
     /** Дескрипторы внешних VL-плагинов. */
@@ -75,17 +75,18 @@ export default class VlToolsPlugin extends Plugin {
 
     async onload(): Promise<void> {
         await this.loadSettings();
-        this.addSettingTab(new VlToolsSettingTab(this.app, this));
 
         registerCustomIcons();
         setActiveIconSet(this.settings.iconSet);
-
         this.api = createVlApi(this.externalHandlers);
 
-        // Обработчики → команды Obsidian (`vl-tools:<command>`).
-        this.registry = new HandlerRegistry();
+        // Обработчики → реестр → команды Obsidian (`vl-tools:<command>`).
+        // Реестр создаётся ДО вкладки настроек: `getSettingDefinitions()`
+        // обращается к `registry` (Obsidian вызывает его при `addSettingTab`).
         for (const handler of createBuiltinHandlers(this)) this.registry.register(handler);
         registerHandlerCommands(this, this.registry.list());
+
+        this.addSettingTab(new VlToolsSettingTab(this.app, this));
 
         this.registerView(VL_TOOLS_TOOLBAR_VIEW, (leaf) => new VlToolsToolbarView(leaf, this));
         this.addRibbonIcon('wand-2', t('ribbon.toolbar'), () => void this.activateToolbar());
